@@ -547,5 +547,5 @@ It is a generated explanation in context, close to chain-of-thought. It may be r
 
 ## Where to go next
 
-- Next chapter: [Tokenization and context windows](/docs/bits/conversational-ai/session-1/tokenization-and-context-windows).
+- Next: the [Session 1 cheatsheet](/docs/bits/conversational-ai/session-1/cheatsheet) revises all five chapters. Session 2 then starts with [Tokenization and context windows](/docs/bits/conversational-ai/session-2/tokenization-and-context-windows).
 - Related: the [weather agent hands-on](/docs/bits/conversational-ai/session-1/weather-agent-hands-on), where a tool call is made for real.

@@ -211,7 +211,7 @@ The row with id 10, the book Dune.
 
 | Style | How it runs | Total time |
 | --- | --- | --- |
-| One after another | 2 + 2 + 2 | 6 seconds |
+| One after another | $2 + 2 + 2$ | 6 seconds |
 | All three together | the slowest of the three | 2 seconds |
 
 Starting all three at once saves 4 seconds. If the calls depend on each other, you cannot start them together.
@@ -223,7 +223,7 @@ Starting all three at once saves 4 seconds. If the calls depend on each other, y
 <details>
 <summary><strong>Answer.</strong></summary>
 
-One after another: 1 + 3 + 2 + 2 = 8 seconds. Together: 3 seconds, the slowest call.
+One after another: $1 + 3 + 2 + 2 = 8$ seconds. Together: 3 seconds, the slowest call.
 
 </details>
 

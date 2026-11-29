@@ -1,14 +1,14 @@
 ---
 id: bits-api-s2-cheatsheet
-title: "Session 2 cheatsheet: cloud-native architecture"
+title: "Session 2 cheatsheet: requirements, cloud-native, microservices and serverless"
 sidebar_label: "Cheatsheet"
 sidebar_position: 99
 slug: /bits/api-driven-cloud-architecture/session-2/cheatsheet
-description: "One-page revision sheet for session 2: modern application requirements, cloud-enabled, cloud-based and cloud-native, microservices, serverless, DevOps, GitOps and containers."
+description: "One-page revision sheet for session 2 (31 October): modern application requirements, cloud-enabled, cloud-based and cloud-native, monolith and microservices, and an introduction to serverless. DevOps, GitOps and containers are in session 3."
 tags: [bits, cheatsheet]
 ---
 
-**In one line.** Modern platforms need zero downtime, fast feedback, multi-device support and data-driven design at huge scale, which pushes teams from one monolith on a rented server to small services in containers, delivered by automated pipelines and sometimes run as serverless functions.
+**In one line.** Modern platforms need zero downtime, fast feedback, multi-device support and data-driven design at huge scale, which pushes teams from one monolith on a rented server to independently deployed services and sometimes serverless functions. DevOps, GitOps and containers continue in the [session 3 cheatsheet](/docs/bits/api-driven-cloud-architecture/session-3/cheatsheet).
 
 ## The session on one page
 
@@ -16,12 +16,13 @@ tags: [bits, cheatsheet]
 flowchart TB
   R["1 Requirements<br/>4 general + 11 quality attributes"] --> S["2 Four shifts<br/>monolith to microservices<br/>on-prem to cloud<br/>VM to container<br/>old CI/CD to cloud-native CI/CD"]
   S --> M["2 Three models<br/>cloud-enabled, cloud-based, cloud-native"]
-  M --> MS["3 Microservices<br/>vs monolith"]
-  MS --> SL["4 Serverless<br/>FaaS, Lambda"]
-  MS --> DO["5 DevOps, CI/CD<br/>GitOps"]
-  DO --> CT["5 Containers<br/>Docker, Kubernetes"]
+  M --> MS["3 Monolith<br/>vs microservices"]
+  MS --> SL["4 Serverless intro<br/>FaaS, Lambda, exam style"]
   M --> CN["2 CNCF ecosystem"]
+  SL -.-> S3["Session 3 cheatsheet<br/>DevOps, GitOps, containers, AWS"]
 ```
+
+
 
 ## Chapter 1: Modern application requirements
 
@@ -32,14 +33,15 @@ flowchart TB
   - Modern application requirements (Netflix, Amazon Prime Video, Disney Hotstar).
   - Why cloud-native came about and how it evolved.
   - Cloud-enabled vs cloud-based vs cloud-native.
-  - Ecosystem: microservices, service mesh, serverless, DevOps, GitOps.
-  - A few things on containers and Kubernetes.
+  - Ecosystem: microservices, service mesh, serverless. DevOps, GitOps, containers and Kubernetes follow in session 3 (see the [session 3 cheatsheet](/docs/bits/api-driven-cloud-architecture/session-3/cheatsheet)).
+- The course outline adds: introducing cloud-native software, examples of cloud-native apps, the CNCF (Cloud Native Computing Foundation) landscape, and a closing case study that analyses a cloud-native application architecture.
 
 ### The platforms and the two groups of requirements
 
 - Platforms: streaming and OTT (over the top), social media, e-commerce. All serve millions of users at once.
 - Two groups: general requirements, and quality attributes (non-functional requirements).
 - Reference for the requirements: the book Cloud Native Patterns by Cornelia Davis (Manning, 2019).
+- Platform groups on the slide: streaming and OTT, e-commerce apps, social media apps, data deluge.
 
 ### Zero downtime
 
@@ -51,9 +53,9 @@ flowchart TB
 
 ### Streaming and OTT platforms
 
-- Examples: Netflix, Amazon Prime Video, Disney Hotstar.
+- Examples: Netflix, Amazon Prime Video, Disney Hotstar. Millions open the app at the same time.
 - Must handle: authentication, video delivery, subscriptions, recommendations, playback requests.
-- Needs: high availability, low latency, scalability.
+- Needs: high availability, low latency (videos are streamed), scalability.
 - Latency = delay between request and response. Buffering is a symptom of insufficient delivery performance.
 
 ### Social media applications
@@ -83,7 +85,7 @@ flowchart TB
 | Zero downtime | Always available, even during updates | Redundant instances, load balancer, rolling deployment. Not a guarantee |
 | Shortened feedback cycles | Release often so problems and customer needs surface early | Release every few months becomes frequent releases |
 | Mobile and multi-device | Back end serves web, phone, tablet, laptop | Several front ends share the same back-end APIs |
-| Data-driven | Collected data guides decisions | Netflix recommends from viewing behaviour; e-commerce from purchase and viewing history |
+| Data-driven | Collected data guides decisions | Netflix recommends from viewing behaviour; e-commerce from purchase and viewing history (bought or viewed earlier, similar products appear) |
 
 ### Shortened feedback cycles: deploy frequency table
 
@@ -96,8 +98,8 @@ flowchart TB
 | Twitter | 3 a week | 156 |
 | Typical enterprise | once every 9 months | about 1.3 |
 
-- The enterprise waits 274 days between releases and has low or medium reliability and customer feedback.
-- Amazon releases about 6.3 million times as often as the enterprise (8,395,000 / 1.33). Hours between Amazon releases: 24 / 23000 = 0.0010.
+- The enterprise waits 274 days between releases, with lead times of months or more and low or medium reliability and customer feedback.
+- Amazon releases about 6.3 million times as often as the enterprise $(8,395,000 / 1.33)$. Hours between Amazon releases: $24 / 23000 = 0.0010$.
 - Wrong unit trap: 3 per week read as 3 per day would give 1,095 instead of 156.
 - Table figures are quoted from the slide, not independently checked.
 
@@ -106,7 +108,7 @@ flowchart TB
 | Attribute | Meaning | Example |
 | --- | --- | --- |
 | Scalability | Handle increasing workload | A sale brings more users |
-| Performance | Speed and efficiency | A product page that loads quickly |
+| Performance | Speed and efficiency | A product page that does not load quickly is not acceptable |
 | Availability | Accessible when needed | Banking reachable around the clock |
 | Reliability | Operates correctly over time | A placed order is processed consistently |
 | Interoperability | Works with other systems | A payment API integrated with the bank |
@@ -117,27 +119,109 @@ flowchart TB
 | Portability | Easy to move between environments | A container on different hosts |
 | Maintainability | Easy to improve or update | Update one small service independently |
 
-### More from the course material (chapter 1)
+- General requirements plus quality attributes together describe what any modern application is expected to do.
 
-- Flipkart Big Billion Dollar Day: launched 6 October 2014, big discounts in 70+ categories, flash sales, a lucky draw; Nokia Lumia 525 and Samsung Galaxy Tabs sold at throw-away prices; three lakh orders in 6 hours.
-  - Opening time: chapter 1 gives 8 am, chapter 3 gives midnight. The sources disagree, so do not quote one.
-  - Negatives: site crash under traffic; selected products vanished from carts or showed sold out after recovery; money deducted but order not executed; big complaints, reviews hidden, no refund, no cancellation.
-  - Architecture reading (an addition, not a post-mortem): crash = scalability and availability; vanished carts and sold-out items = reliability; money without order = consistency between payment and order.
-- Hotstar: question is how 25.3 million concurrent users were handled. Concurrency chart: day one peak 13.9 million (New Zealand batting); day two 16.2 million then 25.3 million (India batting), then a sharp fall. Demand is spiky and follows events, so scale up fast and down afterwards.
-- Platform groups on the slide: streaming and OTT, e-commerce, social media, data deluge.
-- Shift in the last 6 to 7 years:
-  - Monolith to microservices.
-  - On-premises to cloud (AWS, Azure, GCP).
-  - VM deployment to container deployment.
-  - Traditional CI/CD (monolith, cloud-based or cloud-enabled, VM) to cloud-native CI/CD (microservices, Docker, Kubernetes).
+### Flipkart Big Billion Dollar Day
+
+- Launched 6 October 2014 and opened at 8 am. Big discounts in 70+ categories, flash sales, promotional offers, a lucky draw; Nokia Lumia 525 and Samsung Galaxy Tabs sold at throw-away prices; three lakh orders in 6 hours.
+- Opening time correction: 8 am is the value used. The recorded discussion is garbled at this word, and the course material says 8 am. Treat the exact hour as unverified outside the course material.
+- Why this case: ordinary e-commerce traffic is fairly predictable, a major sale is not. Millions open the same product pages, check availability, add products, go to checkout, all generating huge numbers of requests.
+- If not designed for it, the server, database and other resources overload.
+- Services must stay consistent: catalogue, then inventory, then order, then payment.
+- Large events need capacity planning, performance testing and a resilient architecture.
+- Negatives: site crash under traffic; selected products vanished from carts or showed sold out after recovery; money deducted but order not executed; big complaints, reviews hidden, no refund, no cancellation.
+- Question asked: from an architecture view, what could have gone wrong?
+
+| Problem | Cause | Fix |
+| --- | --- | --- |
+| 1 Insufficient capacity | 10,000 concurrent requests suddenly 100,000 | Add application instances, load balancer |
+| 2 Database bottleneck | Thousands buy the same product, simultaneous reads and writes, stock inconsistent (sold out still shows stock) | Transactional updates, concurrency control, inventory reservation |
+| 3 Cart inconsistency | Cart only in memory of one server, server fails | Store so the user's session survives across instances |
+| 4 Payment without order | Provider processes payment, order service becomes unavailable, customer sees no order. A distributed transaction problem: one business action spans services | Idempotency keys, durable event queues, compensating transactions |
+
+```mermaid
+sequenceDiagram
+  participant Cu as Customer
+  participant Pay as Payment provider
+  participant Or as Order service
+  Cu->>Pay: Pay for the cart
+  Pay-->>Cu: Money deducted
+  Pay->>Or: Create the order
+  Or--xPay: Unavailable
+  Cu->>Cu: Sees no order
+```
+
+- Safeguards:
+  - Idempotency key: a repeated operation has no duplicate effect; a key sent with each payment request lets the system recognise a repeat.
+  - Durable event queue: events survive a crash and are processed when the failed service returns.
+  - Compensating transaction: undoes an earlier step, such as refunding a payment whose order failed.
+- Worked situation: same payment requested twice, customer not charged twice.
+- Lesson: scaling is not enough; reliable coordination between services and database is also needed.
+
+```mermaid
+flowchart TD
+  R["Payment request with key K"] --> Q{"Key K already processed?"}
+  Q -- "Yes" --> Same["Return the earlier result<br/>no second charge"]
+  Q -- "No" --> Ch["Charge once and record K"]
+  Ch --> Ev["Publish event to a durable queue"]
+  Ev --> Ord{"Order created?"}
+  Ord -- "Yes" --> OK["Done"]
+  Ord -- "No, retry exhausted" --> Comp["Compensating transaction:<br/>refund the payment"]
+```
+
+- Architecture reading (an addition, not a post-mortem): crash = scalability and availability; vanished carts and sold-out items = reliability; money without order = consistency between payment and order.
+
+### Hotstar and 25.3 million concurrent users
+
+- Question: what did the Hotstar cloud architects do to handle 25.3 million concurrent users?
+- Concurrency chart: day one peak 13.9 million (New Zealand batting); day two 16.2 million then 25.3 million (India batting), then a sharp fall. Demand is spiky and follows events, so scale up fast and down afterwards.
+- First guesses (correct, part of the full answer): predict traffic and stress test with compute and scaling ready; monitor and add nodes (100 running at peak, spin up another 100, shrink when load falls; the peak was almost double); auto scaling and observability.
+- The architects first understood the challenges of many concurrent users in one period. Steps: CDN (servers closer to users, less origin load, uninterrupted viewing), load balancing, auto scaling, caching, monitoring (latency, error rate, CPU utilisation, throughput), adaptive bit rate streaming (fast connection gets high resolution, others lower bit rate, less buffering).
+- All prepared in advance; they are general large-scale streaming techniques.
+
+```mermaid
+flowchart LR
+  V["Viewers"] --> CDN["CDN edge servers<br/>near the viewer"]
+  CDN -- "Cache miss" --> LB["Load balancer"]
+  LB --> A1["App instance 1"]
+  LB --> A2["App instance 2"]
+  LB --> AN["More instances<br/>added by auto scaling"]
+  A1 --> Ca["Cache"]
+  A2 --> Ca
+  AN --> Ca
+  Ca --> DB["Database"]
+  M["Monitoring:<br/>latency, errors, CPU, throughput"] -.-> LB
+```
+
+| Flipkart problem (our summary, not course material) | Hotstar technique for the same class |
+| --- | --- |
+| Insufficient capacity | Auto scaling and load balancing |
+| Database bottleneck | Caching |
+| Traffic hitting one origin | CDN |
+| Surprises found only in production | Stress testing and monitoring |
+
+### The four shifts of the last 6 to 7 years
+
+- Monolith to microservices: a monolith combines users, products, orders, cart, payments, notifications in one deployable unit; microservices make each a service, updated and scaled independently.
+- On-premises to cloud (AWS, Azure, GCP): own infrastructure and physical servers become rented capacity, infrastructure and managed services on demand.
+- VM to container deployment: a VM has its own guest OS; a container packages the app with dependencies and shares the host OS. Lighter, starts in seconds (VM may take minutes), suits microservices.
+- Traditional CI/CD (one pipeline for a monolith) to cloud-native CI/CD (one pipeline per service). Rebuild only the changed service. Pipelines are taught in session 3.
+- Together: architecture, infrastructure, packaging and deployment practices change.
+
+- Evolution of the cloud-native application: Agile + DevOps + Microservices + Containers + Cloud, an overall engineering approach. Four dimensions: development process (waterfall, agile, DevOps), architecture (monolith, three-tier of presentation, business and data access layers, microservices), deployment and packaging (physical servers, VMs, containers; more flexibility each time), infrastructure (data centre, hosted, cloud). Source of the figure: Oracle's explainer on cloud native. The grid is in chapter 2.
 
 ### Chapter 1 demos
 
+- Releases per year: Amazon $23,000 \times 365 = 8,395,000$; Twitter $3 \times 52 = 156$; enterprise $12 / 9$ = about 1.3.
 - Fixed servers vs scaling (invented numbers, 100 requests per second per server, demand 200 to 1,500 over 10 seconds):
-  - 4 fixed servers (capacity 400) dropped 1,100, 1,100, 800 and 100 in seconds 5 to 8 = 3,100 of 6,400.
-  - Scaling dropped 0, with up to 15 servers at the peak.
+  - 4 fixed servers (capacity 400) dropped 1,100, 1,100, 800 and 100 in seconds 5 to 8 $= 3,100$ of 6,400.
+  - Scaling dropped 0, with up to 15 servers at the peak (`scaled_servers` rounds up).
   - Server-seconds paid: fixed 40, scaled 64. Scaling costs more during the spike but fixed loses about half the sale traffic at the peak.
   - Numbers are made up, not from Flipkart or Hotstar.
+
+:::tip What is examined (chapter 1)
+Scenario questions describe a failure in a sale or streaming system and ask for the cause (capacity, database contention, session loss, distributed transaction) and the matching safeguard.
+:::
 
 ## Chapter 2: Cloud-enabled, cloud-based and cloud-native
 
@@ -164,36 +248,48 @@ flowchart TB
 - Agile: short iterations, two or three week sprints, continuous feedback.
 - DevOps: connects development and operations, automates the whole process.
 - N-tier example: presentation, business and data access layers.
+- Microservices: business capabilities divided into independently deployable services.
 - Cloud-native = agile + DevOps + microservices + containers + cloud, an overall engineering approach.
 
 ### Three cloud application models
 
 - **Cloud-enabled**: existing legacy application that uses some cloud capabilities.
-  - Bank example: mainframe app calls cloud-hosted services through APIs. Bank teller UI and Account API are cloud-native; the mainframe module with balances is not, and is reached only through the Account API.
+  - Bank example: banking apps are generally legacy; the mainframe app calls cloud-hosted services through APIs. Bank teller UI and Account API are cloud-native; the mainframe module with balances is not, and is reached only through the Account API.
   - On-premises organisation example: stores images in S3 or sends notifications through a cloud service.
   - Rule: if only some parts use cloud services and the main app still runs on its own infrastructure, it is cloud-enabled.
   - Slide: built traditionally as a monolith, depends on local resources and hardware, cannot exploit scalability because the architecture stays monolithic (mainframe applications).
-- **Cloud-based**: the same app moved to cloud infrastructure with no redesign (on-premises to EC2 or Azure).
-  - Benefits: no server management or backup worry, scale up and down, auto scaling, high availability such as 99.99 per cent, pay for what is used.
+- **Cloud-based**: the same app moved to cloud infrastructure with no redesign (on-premises to EC2 or Azure); the internal architecture does not change.
+  - Benefits: no worry about managing resources, servers or backup; scale up and down, auto scaling; high availability such as 99.99 per cent; pay for what is used. Slide: no redesign, zero downtime.
   - Correction: zero downtime and 99.99 per cent are targets the cloud makes easier, not guarantees. It is still monolithic, so scaling depends on design.
 - **Cloud-native**: redesigned as services (product, payment, user, order, cart, notification), each developed, deployed and scaled independently.
   - Scaling example: more product traffic than user traffic, so scale only the product service.
-  - Technologies: Docker, Kubernetes.
-  - Definition: designing and operating software to take advantage of cloud computing, not only hosted there.
+  - Typical technologies: containers and an orchestrator (session 3).
+  - Definition: designing and operating software to take advantage of cloud computing, hosted in the cloud and using all its capabilities, not only hosted there.
 - Order of evolution: cloud-enabled, then cloud-based, now cloud-native.
 - One-liners: enabled uses some cloud services, based runs fully on cloud infrastructure, native is designed for all cloud capabilities.
 
+```mermaid
+flowchart TD
+  Q1["Does the core application still run on your own servers or a mainframe?"]
+  Q1 -->|"yes, only a few features call cloud APIs"| E["Cloud-enabled"]
+  Q1 -->|"no, it runs on cloud infrastructure"| Q2["Redesigned into independent services<br/>packaged as containers?"]
+  Q2 -->|"no, same monolith moved to EC2 or Azure"| B["Cloud-based"]
+  Q2 -->|"yes, services, containers, CI/CD"| N["Cloud-native"]
+  E -->|"lift and shift"| B
+  B -->|"redesign for the cloud"| N
+```
+
 ### What cloud-native means
 
-- Built and operated to use cloud capabilities: scalability, elasticity, resilience, automated deployment.
+- Built and operated to use cloud capabilities: scalability, elasticity, resilience, automated deployment. Architected to run in cloud environments.
 - Uses continuous integration, a containerised approach, orchestrators and container engines.
 - Definitions on the slide: Red Hat, small independent loosely coupled services; VMware, exploits the cloud delivery model; IBM, less about where it resides and more about how it is built and deployed.
-- Summary: cloud is where we compute, cloud-native is how.
-- Cloud-native apps: architected for a public cloud, built with cloud technologies, accessible and scalable, deliver new services continuously.
+- Summary: cloud-native is born in the cloud. Cloud is where we compute, cloud-native is how.
+- Cloud-native apps: architected for a public cloud (AWS, GCP, Azure), built with cloud technologies, accessible and scalable, let developers deliver new services continuously, more quickly and easily.
 
 ### Technologies pyramid (base to top)
 
-- Cloud services at the bottom: compute and storage (Azure, AWS, Google Cloud).
+- Cloud services at the bottom: infrastructure with compute and storage (Azure, AWS, Google Cloud).
 - Containers: app packaged with dependencies.
 - Microservices: architecture and code in smaller capabilities.
 - DevOps at the top: development, test and release automation through CI/CD.
@@ -202,17 +298,17 @@ flowchart TB
 ### Cloud-native compared with cloud-based
 
 - Design:
-  - Cloud-native explicitly considers failure (many services, networking, databases, any can fail).
+  - Cloud-native explicitly considers failure (many services, networking, databases, infrastructure components, any can fail).
   - Resilient design: retries, circuit breakers, timeouts, redundant instances.
   - Circuit breaker stops repeated requests to a failing service, avoiding cascading failures.
   - Cloud-based was designed for availability.
 - Implementation:
-  - Cloud-native: containers and automated pipelines; build an image and deploy; dependencies are not installed by hand.
+  - Cloud-native: containers and automated pipelines make deployment faster and more consistent; build an image and deploy; dependencies are not installed by hand.
   - Cloud-based: migrated without redesign, so still needs configuration, software set-up or hardware provisioning, which is slower.
 - Pricing:
   - Cloud-native: consumption-based (serverless charges by requests and resources used). Not always cheaper: container clusters and microservices have operational cost.
   - Cloud-based: pay as you go.
-  - No approach is always cheaper; differences lie in architecture, automation, flexibility, utilisation.
+  - No approach is always cheaper; differences lie in architecture, deployment automation, flexibility, utilisation.
   - Correction: the slide says cloud-based costs more because the team owns the whole stack (compute such as EC2, storage, monitoring and logging). Read with the above: cost depends on how it is built and used, so measure.
 - Focus areas slide: design (think about failure, reliability), implementation (container images), pricing (consumption-based).
 
@@ -220,15 +316,15 @@ flowchart TB
 
 | Company | Points |
 | --- | --- |
-| Netflix | Separate authentication, recommendations, playback, billing. If recommendations fail, users keep watching: fault isolation. Went cloud-native in 2016 and shifted to microservices |
-| Uber | Rider, driver, location tracking, trip matching, pricing, payments as separate services. Prometheus collects metrics. Pricing can change without touching others. Over 4,000 independent microservices |
-| Airbnb | Reservations, payments, listings separated so teams develop and deploy independently. Operates in 65,000 cities and, as of 2022, deploys 3,500 microservices per week (slide figures) |
+| Netflix | Delivers video to many users. Separate authentication, recommendations, playback, billing. If recommendations fail, users keep watching: fault isolation. Went cloud-native in 2016 and shifted to microservices |
+| Uber | Rider, driver, location tracking, trip matching, pricing, payments as separate services. Prometheus collects and analyses metrics. Pricing can change without touching others. Over 4,000 independent microservices |
+| Airbnb | Reservations, payments, listings separated as it grew so teams develop and deploy independently. Operates in 65,000 cities and, as of 2017, deploys 3,500 microservices per week (slide figures) |
 
 - What they show: microservices let large organisations develop, scale and deploy independently.
 
 ### CNCF
 
-- Cloud Native Computing Foundation, part of the Linux Foundation, vendor neutral, an ecosystem across platforms.
+- Cloud Native Computing Foundation, part of the Linux Foundation, vendor neutral (not controlled by one cloud provider), an ecosystem across platforms.
 - 24 graduated projects (stable in production):
 
 | Project | What it does |
@@ -247,85 +343,72 @@ flowchart TB
 | Thanos | Long-term storage and querying for Prometheus |
 | OpenTelemetry | Standard for traces, metrics, logs |
 
+- Summary: an ecosystem of tools to build and operate cloud-native systems. Next: application architecture, how the components are organised.
+
 ### Chapter 2 demos
 
-- Classifier with three yes/no questions: on-prem mainframe calling an account API gives cloud-enabled; in-house web app moved to EC2 gives cloud-based; microservices in containers on the cloud gives cloud-native. Real apps sit on a spectrum.
+- Classifier with three yes/no questions (on-premises, redesigned, containers): on-prem mainframe calling an account API gives cloud-enabled; in-house web app moved to EC2 gives cloud-based; microservices in containers on the cloud gives cloud-native. The check order mirrors the evolution. Real apps sit on a spectrum.
 - Circuit breaker (threshold 3, cooldown 4, 10 ticks, recommendations always failing):
   - Playback streams on every tick (fault isolation).
   - Ticks 1 to 3 reach the failing service; breaker opens after the third failure.
   - Ticks 4 to 6 rejected without sending; tick 7 retries after cooldown, fails three more times, opens again.
   - 6 of 10 requests reached the failing service (10 of 10 without the breaker).
   - Longer cooldown means fewer requests reach it, but recovery is noticed later.
+  - `RuntimeError` (request not sent) is caught apart from `ConnectionError` (request failed).
   - The retry-after-cooldown design is the common one, not necessarily the exact algorithm taught.
 
 ## Chapter 3: Monolithic and microservices architecture
 
 ### Case study: Flipkart's big billion sale
 
-- Launched 6 October, 70+ categories, flash sales, promotional offers.
-- Why take this case: an ordinary e-commerce load is predictable, a major sale is not. Millions open the same product pages, check availability, add products, go to checkout.
+- Launched 6 October and opened at 8 am; 70+ categories, flash sales, promotional offers.
+- Why take this case: ordinary e-commerce load is predictable, a major sale is not. Millions open the same product pages, check availability, add products, go to checkout.
 - Overloaded server, database and resources if not designed for it.
 - Flow of consistency: catalogue, then inventory, then order, then payment.
 - Large events need capacity planning, performance testing and resilient architecture.
 - Symptoms: crash, products vanished from carts, sold out even after recovery, money deducted without order, complaints.
-
-| Problem | Cause | Fix |
-| --- | --- | --- |
-| 1 Insufficient capacity | 10,000 concurrent requests suddenly 100,000 | Add application instances, load balancer |
-| 2 Database bottleneck | Thousands buy the same product, simultaneous reads and writes, stock inconsistent | Transactional updates, concurrency control, inventory reservation |
-| 3 Cart inconsistency | Cart only in memory of one server, server fails | Preserve user sessions across instances |
-| 4 Payment and order coordination | Payment processed but order service unavailable (a distributed transaction problem) | Idempotency keys, durable event queues, compensating transactions |
-
-- Idempotency example: same payment requested twice, customer not charged twice.
+- Problems and fixes are the four in chapter 1: capacity (10,000 to 100,000, instances and load balancer), database (transactional updates, concurrency control, inventory reservation), cart (preserve sessions across instances), payment and order (idempotency keys, durable event queues, compensating transactions; same payment twice, not charged twice).
 - Lesson: scaling is not enough; reliable coordination between services and databases is also needed.
 
 ### Case study: Hotstar and 25 million concurrent users
 
-- Predict and prepare: predicted traffic, stress tested, had compute and scaling ready.
-- Scale on load: watch the workload and add nodes in parallel; if load roughly doubles, a 100-node cluster may add another 100, then shrink.
-- Auto scaling and observability named.
-
-| Technique | What it did |
-| --- | --- |
-| CDN | Servers closer to users, less load on origin, uninterrupted viewing |
-| Load balancing | Spreads requests across instances |
-| Auto scaling | Adds instances when traffic rises, for example a big sports event |
-| Caching | Frequent data in cache, fewer repeated database operations |
-| Monitoring | Latency, error rate, CPU utilisation, throughput |
-| Adaptive bit rate streaming | Fast connection gets high resolution, others lower bit rate, less buffering |
-
-- All implemented before the event. These are general large-scale streaming techniques.
+- Reader question: what did Hotstar do so it did not end up like Flipkart?
+- Predict and prepare: predicted traffic, stress tested, had compute and scaling ready (peak season, high streaming demand).
+- Scale on load: watch the workload and add nodes in parallel; if load roughly doubles, a 100-node cluster may add another 100 at peak, then shrink.
+- Auto scaling and observability were named; the full list is the six techniques: CDN, load balancing, auto scaling, caching, monitoring, adaptive bit rate streaming (same meanings as chapter 1).
+- Anticipated and implemented before the event; general large-scale streaming techniques that together handled 25 million users.
 
 ### Monolithic architecture
 
-- Packaged and deployed as one unit. May have modules but is one deployable application.
+- Application architecture = how the parts are organised, communicate and work together.
+- A monolith is packaged and deployed as one unit. May have modules but is one deployable application.
 - Modules call each other directly; easy to deploy; a change to one module means rebuild and redeploy everything.
 - Used first because easy to develop and test; hurts when very large and tightly coupled.
-- Layers figure: user interface, business layer, data interface over one database.
-- "Monolith" means composed all in one piece. If all functionality must be deployed together, it is a monolith.
+- Layers figure: user interface, business layer, data interface over one database (one unit, one data store).
+- "Monolith" means composed all in one piece; typically complex applications with several tightly coupled functions. If all functionality must be deployed together, it is a monolith.
 
 ### Food delivery as a monolith
 
-- Functions: customer management, restaurant management, menu browsing, order placement, payment, delivery tracking.
+- Swiggy and Zomato as the example. Functions: customer management, restaurant management, menu browsing, order placement, payment processing, delivery tracking; also login, registration, restaurant searching, food ordering, notifications.
 - Order workflow: check menu, create order, process payment, update delivery.
 - Logically different, but one deployment. A bug fix means rebuild, test, deploy the whole app. Well-organised modules still share a deployment boundary.
-- Hexagon figure: REST API, web UI, order, restaurant and delivery management, notification, billing, payments in one app; MySQL adapter; adapters to Twilio (messaging), AWS SES (email), Stripe (payments).
+- Hexagon figure: couriers, consumers and restaurants reach it through a REST API and web UI; order, restaurant and delivery management, notification, billing, payments are modules in one app; MySQL adapter; adapters to Twilio (messaging), AWS SES (email), Stripe (payments).
 
 ### Limitations of a monolith
 
 | Limit | Point | Example |
 | --- | --- | --- |
-| 1 Technology barrier | New technology means a different runtime and tight integration. Slide: rewrite the application | Java app, later Python for machine learning |
-| 2 Scalability | Whole application scales, including modules that did not need it; redeploy everything for a search change | Search gets far more traffic than registration |
-| 3 Complexity (size) | Thousands of classes, functions, dependencies; effects of a change hard to see | Grows unmanageable |
-| 4 Difficult maintenance | New developer learns a large part; shared code changes hit unrelated features | Maintenance-project problem |
+| 1 Technology barrier | New technology means a different runtime and environment, tightly integrated. Slide: adopting new technology means rewriting the application. Microservices allow a stack per service | Java app, later Python for machine learning |
+| 2 Scalability | Whole application scales, including modules that did not need it; redeploy everything for a search change, wasting resources | Search gets far more traffic than registration |
+| 3 Complexity (size) | Thousands of classes, functions, dependencies; effects of a change hard to see; may become unmanageable | Grows unmanageable |
+| 4 Difficult maintenance | New developer learns a large part, not only own modules; shared code changes hit unrelated features | Maintenance-project problem |
 
-- Shopping cart use case, four scenarios: agility (any change rebuilds all), hybrid technologies (C#, Java, Python skills forced into one), fault tolerance (a broken cart debit means rebuild, retest, redeploy all), scalability (cannot scale selectively).
+- Shopping cart use case, four scenarios: agility (any change rebuilds all, version management), hybrid technologies (C#, Java, Python skills forced into one), fault tolerance (a broken cart amount debit means rebuild, retest, redeploy all), scalability (cannot scale selectively; whole new instances for each new feature).
 
 ### What microservices are
 
-- Four properties: autonomous, loosely coupled (well-defined interfaces), independently deployable, organised around a business domain.
-- Single responsibility principle (the S in SOLID): gather what changes for the same reasons, separate what changes for different reasons. Restaurant rules and payment rules change for different reasons, so separate services.
+- Four properties: autonomous (controls its own implementation and operation), loosely coupled (well-defined interfaces, minimal dependencies), independently deployable (release without the whole application), organised around a business domain.
+- Single responsibility principle (the S in SOLID): gather what changes for the same reasons, separate what changes for different reasons. Restaurant rules and payment rules change for different business reasons, so separate services.
 - In short: an independently manageable business capability.
 - Hexagon figure: services 1 to N around a business domain; number grows with the domain.
 
@@ -339,93 +422,132 @@ flowchart TB
 
 - Service decomposition into back-end services, each reached through APIs.
 - Client calls the API gateway (common entry point), which routes to the right service. Five services in the figure.
-- Services talk through APIs or asynchronous messaging; each may have its own database.
+- Services talk through APIs or asynchronous messaging; each may have its own database or data model.
+- Benefit: capabilities managed independently.
 
 ### The market for cloud microservices
 
 - Reasons for adoption: faster feature releases, support for changing traffic, fewer dependencies between teams.
-- Cloud makes provisioning easier. Microservices do not require the cloud; a monolith can run in the cloud.
+- Cloud makes provisioning easier. Microservices do not require the cloud (can run on-premises); a monolith can run in the cloud.
 - Mordor Intelligence projection: USD 1.33 billion (2023) to USD 3.72 billion (2028), CAGR 22.88 percent; Asia Pacific fastest growing, North America largest; players IBM, Microsoft, AWS, Tata Consultancy Services, Salesforce. Source's projections, not verified.
 
-### Food delivery as microservices
+### Food delivery as microservices and API-first design
 
-- Services: customer, restaurant, kitchen, order, payment (figure adds delivery, accounting, notification).
+- Services: customer, restaurant, kitchen, order, payment (figure adds delivery, accounting, notification). The order service talks to accounting, the restaurant service to notification.
 - API-first design: define the interface before or alongside the internals. Order service: `GET /orders/123` gets order 123, `POST /orders` creates an order. Contracts differ per service.
-- Benefits: other teams build against contracts without internals, less integration ambiguity, independent development.
+- `POST /orders` carries user ID, restaurant ID, item and quantity; returns JSON with an order ID and a status such as confirmed.
+- The mobile app needs only the contract (endpoints and methods GET, POST, PUT), not how the order is processed or stored.
+- Benefits: other teams build against contracts without internals, less integration ambiguity, independent development, different languages per service, front end and back end in parallel, one API serves mobile, web or any client; clear contract supports loose coupling.
 - A service's data is private to it; each has its own database.
+
+```mermaid
+sequenceDiagram
+  participant M as Mobile app
+  participant G as API gateway
+  participant O as Order service
+  participant D as Order database
+  M->>G: "POST /orders: user, restaurant, item, quantity"
+  G->>O: route the request
+  O->>D: store the order
+  O-->>G: "JSON: order ID and status"
+  G-->>M: "order ID, status confirmed"
+```
 
 ### CI/CD pipeline: monolith versus microservices
 
-- Monolith: one build and release pipeline; one critical bug delays the whole release. Teams A to D merge into one release candidate.
-- Microservices: pipeline per service, own build, test, deploy; one failure blocks only its lane.
+- CI = continuous integration (changes built and tested automatically); CD = continuous delivery (changes prepared and released).
+- Monolith: one build and release pipeline; one critical bug delays the whole release. If only payment code changes, the whole app is still built and deployed. Teams A to D merge into one release candidate.
+- Microservices: pipeline per service (payment, order, delivery), own build, test, deploy; a bug in payment is fixed and only that service redeployed; one failure blocks only its lane. Price: more pipelines to manage; release velocity and deployment independence improve, operational complexity increases.
 - Advantages: higher deployment frequency, smaller release scope, easier failure isolation.
-- FTGO monolith ("monolithic hell"): one repository, coordination overhead, long path from commit to production, changes queue for manual testing; large, complex, unreliable, hard to maintain.
-- FTGO microservices: small autonomous teams, each with own repository and automated pipeline; services small, simple, reliable, easy to maintain.
-- Deck deployment figures: Amazon 23,000 a day, Google 5,500 a day, Netflix 500 a day, Twitter 3 a week (not checked against a current source).
+- Correction: pipeline per service belongs to microservices; a monolith has a single build pipeline (not the other way round).
+
+```mermaid
+flowchart LR
+  subgraph MONO["Monolith: one pipeline"]
+    direction LR
+    M1["Commit from any module"] --> M2["Shared build"] --> M3["All tests"] --> M4["One release"]
+    M3 -->|"one test fails"| M5["Release blocked for everyone"]
+  end
+  subgraph MICRO["Microservices: one pipeline per service"]
+    direction LR
+    P1["Payment commit"] --> P2["Build, test, image"] --> P3["Deploy payment"]
+    O1["Order commit"] --> O2["Build, test, image"] --> O3["Deploy order"]
+  end
+```
+
 
 ### Recent shift back towards a monolith
 
-- Deck: Amazon Prime Video streaming moved from microservices plus serverless to a monolith, all components in one process on EC2 and ECS; claims 90 percent reduction in operational costs.
-- Not verified against the original source. The lesson: microservices are a choice with costs, not a rule.
+- Deck: Amazon Prime Video streaming moved from microservices plus serverless to a monolith; cost and scalability improved vastly; all components in one process on EC2 and ECS; claims 90 percent reduction in operational costs.
+- Challenges the assumption that microservices are always better. The workload was a video monitoring (processing) system. Not a claim that all of Prime Video became monolithic.
+- Why microservices cost: with services that receive, analyse, check and store video and exchange large data, you pay for network communication and data transfer including serialisation, extra infrastructure, higher latency, harder monitoring and debugging, operational complexity.
+- Change: components combined in one process; they exchange information in memory instead of remote calls, so overhead falls.
+- When to use which: monolith for a small or moderate app, simple deployment, small teams (simpler, faster, cheaper, less distributed overhead); microservices for a large complex system with independent domains, autonomous teams, independent releases, different scaling per service (flexibility, but distributed complexity and cost).
+- Not verified against the original source. Lesson: microservices are a choice with costs, not a rule.
+
+- Decision rule: pick a monolith for a small or moderate app, a small team and simple deployment; pick microservices for a large system with independent domains, autonomous teams and different scaling per service. The longer decision guide is in session 3.
 
 ### Chapter 3 demos (Python 3.12, standard library)
 
 | Mode | Monolith | Microservices |
 | --- | --- | --- |
 | ok | Order confirmed, search works | Order confirmed, delivery up |
-| slow payment (0.3 s) | Order waits 0.3 s, cannot give up | Order service times out at 0.1 s, saves order as pending |
+| slow payment (0.3 s) | Order waits 0.3 s, cannot give up | Order service times out at 0.1 s, saves order as pending (TimeoutError) |
 | payment down | Whole process dies, search also fails ("process is down: nothing works") | Order saved as pending (URLError), delivery still up |
 
 - Cost of distribution: a network call can time out or fail. A pending order with unknown payment is what idempotency keys and compensating transactions solve (not implemented in the demo).
+- `self.alive` stands for the one process; `call` turns any network failure into a 503 result; `pay.shutdown()` simulates a payment service that is down. Timings rounded to 0.1 s, identical across two runs.
 
-## Chapter 4: Monolith revisited, serverless computing and the questions
+## Chapter 4: Serverless computing and the questions
 
-### Monolithic hell: the food ordering example
+### Monolithic hell and the same system as microservices
 
-- FTGO (food to go) app. Monolithic hell = operational difficulty when tightly coupled.
-- Five teams (restaurant management, payments, food, order delivery) in one application; all changes in one shared build; one failing test can block the release.
-- Large single code base: communication and coordination overhead, hard to maintain. One pipeline (Jenkins CI, backlog, testing).
-
-### The same system as microservices
-
-- Separate pipelines per service (restaurant, delivery, order): built, tested, deployed independently; no single large application pipeline.
-- A team changes only its service and deploys without redeploying others.
-- Contract and integration tests live in each pipeline, reducing tight coupling.
+- Monolithic hell = operational difficulty when a large application is tightly coupled: several teams, one code base, one shared build, one failing test can block everyone's release.
+- As microservices, each service has its own pipeline and a team deploys its own service without redeploying others. The FTGO detail and the stages of a pipeline are in the [session 3 cheatsheet](/docs/bits/api-driven-cloud-architecture/session-3/cheatsheet).
 
 ### Challenging the assumption: shift back towards a monolith
 
 - Assumption challenged: microservices are always better.
-- Video monitoring workload at Amazon Prime Video: from microservices to a consolidated architecture; 90 percent reduction in operational cost (figure as stated, not rechecked).
+- Video monitoring workload at Amazon Prime Video: from microservices (a distributed design) to a consolidated architecture; 90 percent reduction in operational cost (figure as stated in the class, not rechecked; based on a public engineering write-up).
 - Why microservices cost: data between services over the network, communication overhead, serialisation, infrastructure, operational complexity.
-- Change: processing components in a single process, hosted on ECS (Elastic Container Service). Removed unnecessary remote calls, less data transfer.
+- Change: processing components in a single process, hosted on ECS (Elastic Container Service). Removed unnecessary distributed communication; components exchange information directly, so data transfer drops.
 - Gist: choose architecture from requirements; sometimes a monolith is simpler, faster and cheaper.
 
 ### Serverless computing
 
-- Definition: run application code without directly managing servers. Servers still exist; the provider handles provisioning and scaling.
-- From a VM to a function: instead of a VM processing images, a function runs automatically when a new image is uploaded. That is function as a service (FaaS).
+- Definition: run application code without directly managing servers. Servers still exist; the provider handles provisioning, scaling and the rest.
+- From a VM to a function: instead of a VM processing images, a function runs automatically on a scenario such as a new image upload. That is function as a service (FaaS).
 - Slide definition: deployment paradigm that runs on demand, consuming only the resources needed; build and run without managing infrastructure; focus on the core product. AWS Lambda, Google Cloud Functions (GCF), Azure Functions are FaaS. Example: thumbnail or medium image made on upload.
 - S3 trigger figure: input source (S3 bucket), trigger, Lambda, output (resized image in another bucket).
+
+### Serverless in everyday terms
+
+- Instead of buying a server to run some Python code, upload the function to AWS Lambda; AWS runs it whenever needed.
+- General picture: a user or application makes a request or generates an event; it goes to the provider, which triggers the function; some data is stored.
+- Online form: a customer submits a form, a Lambda function validates the data and saves it to the database. The developer writes only business logic; AWS handles infrastructure.
+- Thumbnails: traditional deployment has a server running all day checking for uploads, consuming resources even when nobody uploads. Serverless: the upload is an event that triggers a function which makes the thumbnail or medium image, stores it and completes. Nothing runs between uploads.
+- Name: the developer uploads individual functions, each executes in response to an event.
+- Gains: reduced infrastructure management, automatic scaling, usage-based pricing. Most serverless apps are event-driven (execution begins when an event occurs).
 
 ### The serverless workflow
 
 - Input source = a user or client. Build from managed services instead of maintaining an application server.
 - Request path: client request, HTTP gateway, routes to function (Lambda), function queries database, returns response.
-- Developer focuses on application logic; provider manages infrastructure.
+- Developer focuses on application logic; provider manages infrastructure. Developers can use Azure Functions, Google Cloud Functions or AWS Lambda; Lambda is the example.
 - Lambda flow figure: 1 your code, 2 event sources (S3, API Gateway, DynamoDB, SNS, Kinesis, CloudFront, SES, CloudTrail, mobile app), 3 Lambda, 4 copies run in parallel, 5 pay only for what ran.
 - Focus figure: layers from business logic, API, messaging and orchestration, storage and databases, compute, down to physical infrastructure. Serverless hands the lower layers to the provider.
 
 ### The AWS Lambda example
 
-- User uploads a document, it lands in an S3 bucket, the upload event triggers Lambda, Lambda processes it and stores metadata in a database (maybe DynamoDB). No running VM to maintain.
-- Serverless is more than compute: compute (Lambda, Fargate), data stores (S3, Aurora Serverless, DynamoDB), integration (EventBridge, API Gateway, SQS, SNS, Step Functions, AppSync).
+- User uploads a document, it lands in an S3 bucket, the upload event triggers Lambda, Lambda processes it and stores metadata in a database (maybe DynamoDB). No running VM to maintain. This is the basic serverless architecture.
+- Serverless is more than compute: it also needs a data store and a gateway. The service-by-service tour and the five steps of Lambda are in [Serverless and Lambda](/docs/bits/api-driven-cloud-architecture/session-3/serverless-and-lambda).
 
 ### The serverless stack
 
 - Three core components: compute (Lambda, Fargate), database service (DynamoDB, S3, Aurora Serverless), gateway service (API gateway).
-- Call chain: client, API gateway, Lambda, database, and back. Lambda = business logic, database = storage, gateway = routing.
+- Call chain: client, API gateway, Lambda, database, and back (Lambda retrieves the profile and returns it through the gateway). Lambda = business logic, database = storage, gateway = routing.
+- Examples: Lambda calculates an order's total price; the database holds customer names, order details, payment status (DynamoDB is NoSQL, RDS is managed relational, serverless configurations exist for some relational workloads); `GET /product` goes to the product service, `GET /order/1234` fetches order 1234. The client may be a web or mobile app.
 - Slide: Lambda integrates with many AWS services (API Gateway, DynamoDB, RDS form the basis) and supports many languages and runtimes.
-- Demo architecture: Lambda Get and Post functions, DynamoDB, API Gateway; requests sent with Fiddler. One gateway, two functions, one table.
 
 ```mermaid
 flowchart LR
@@ -452,10 +574,7 @@ flowchart LR
 ### Function as a service, recap
 
 - You write a function; a trigger event occurs; Lambda receives it; the environment runs the function; the result returns.
-
-### A simple example
-
-- A worked example is covered in a separate webinar session; the chapter demo shows the idea.
+- A simple worked example is covered in a separate webinar session; the chapter demo shows the idea.
 
 ### If cloud-based is a monolith on cloud, why is there hardware effort?
 
@@ -469,30 +588,40 @@ flowchart LR
 
 ### What kind of questions come in the exam?
 
-- Situation (scenario) based: given a scenario, answer from it. Example: identify monolithic vs microservice and which performs better.
-- No numericals in this course. Small code snippets may appear in later sessions.
-- First sessions are basics; later the course covers NLP-based APIs, then machine learning APIs: RAG chatbots, computer vision and speech APIs.
+- Situation (scenario) based: given a scenario, answer from it. Example: identify monolithic vs microservice and which performs better. The same course for other AI and ML batches is also scenario based.
+- No numericals in this course. Small code snippets may appear, perhaps in a coming session.
+- Configuration files or Python to debug? This is the very initial part. Later the course covers NLP-based APIs, then machine learning APIs: RAG chatbots, computer vision and speech APIs. These first sessions are the basics.
+- Overlap with an earlier course: initial content is the basics, so some portions are similar; going forward the course is on machine-learning-based APIs. Exam pattern stays scenario-based.
 
-### Overlap with an earlier course and exam pattern
-
-- Initial content is the basics, so it overlaps with the earlier course; going forward the course is on machine-learning-based APIs. Exam pattern stays scenario-based.
+:::tip What is examined (chapter 4)
+Scenario questions, for example identify a monolith or microservice design and say which performs better. No numericals; a few small code snippets may appear later.
+:::
 
 ### Drawbacks of serverless
 
-- Not best for long-running applications (no control over the environment).
-- Vendor lock-in.
-- Cold start: Lambda keeps containers alive for a while (slide: 30 to 45 minutes); for a new request without a warm container, a new one is created, costing latency.
-- Warning: keep-alive time is not a guarantee; design as if any call may be cold.
+- Long-running work: not the best scenario, no control over the environment; Lambda has execution time limits and a managed runtime. A computation that runs continuously for many hours does not suit one invocation; use containers or VMs.
+- Vendor lock-in: dependence on one provider. With Lambda, API Gateway, DynamoDB and AWS IAM (identity and access management), moving to Azure may need changes to code, configuration and infrastructure, raising migration cost and effort.
+- Cold start: Lambda must initialise a new execution environment before running the function (initialise environment, load code and runtime, then execute). Warm start reuses the environment, then executes. The extra time is added latency. Lambda keeps containers alive for a while (slide: 30 to 45 minutes).
+- Warning: keep-alive time is not a guarantee; reuse depends on how AWS manages environments. Design as if any call may be cold.
+
+```mermaid
+flowchart LR
+  R["Request arrives"] --> Q{"Warm environment<br/>available?"}
+  Q -->|"yes: warm start"| X["Execute function"]
+  Q -->|"no: cold start"| I["Initialise environment"]
+  I --> C["Load code and runtime"]
+  C --> X
+```
 
 ### MCQs on serverless
 
 | Question | Answer |
 | --- | --- |
-| Main advantage of serverless | Reduced manual server management |
-| NOT a component of the AWS serverless stack | Virtual machine service |
-| Main role of Lambda | The compute service (the gateway handles HTTP) |
-| A drawback of serverless | Vendor lock-in |
-| What happens in a cold start | A new container is created because no warm one exists |
+| Main advantage of serverless | A: reduced manual server management |
+| NOT a component of the AWS serverless stack | C: virtual machine service |
+| Main role of Lambda | B: the compute service (the gateway handles HTTP) |
+| A drawback of serverless | B: vendor lock-in (scaling is automatic, little configuration) |
+| What happens in a cold start | B: a new container is created because no warm one exists |
 
 ### Chapter 4 demo (toy dispatcher)
 
@@ -502,117 +631,20 @@ flowchart LR
 | keep_warm = True | 1 | 3 | climbs to 4 in c1 | memory looks like it works until a cold start |
 
 - Order `o9` returns 404 in both: the store has no such order; the function did not fail.
-
-## Chapter 5: DevOps, CI/CD, GitOps and containers
-
-- Note: the deck covers these topics in slide order.
-
-### Need for DevOps
-
-- Business wants enhancement with agility and stability. Development wants change agility; operations wants change stability.
-- Agile fixes the gap between business and development; DevOps fixes the gap between development and operations.
-- Wall of conflict sits between development and operations.
-
-### DevOps: definition
-
-- 1: aligning IT development and maintenance operations with better communication.
-- 2 (Microsoft): "union of people, process, and products to enable continuous delivery of value to the customers". People = culture, process = DevOps methodology, products = tools.
-
-### DevOps dimensions
-
-- A philosophy that enhances collaboration. People (who does it, shared responsibility), process (how), tools (what we use).
-- Overlaps: scale, share, automate; the centre where all three meet is a win.
-
-### DevOps process
-
-- Infinity loop. Dev: plan, code, build, test. Ops: release, deploy, operate, monitor.
-- Supporting practices: source code, version control, infrastructure as code, provisioning, configuration management, automation, quality control, CI, continuous delivery or deployment, visualisation, logging, virtualisation, containerisation.
-
-### CI/CD practices in DevOps
-
-- Continuous integration, continuous delivery, continuous deployment: short cycles between merging code and updating applications.
-- Goals: reduce cost, save time, mitigate risk by delivering in small pieces.
-
-| Practice | Stages |
-| --- | --- |
-| Continuous integration | Code changes, build, unit tests, deploy to staging |
-| Continuous delivery | Those, plus acceptance tests, manual approval, deploy to production, smoke tests |
-| Continuous deployment | Same as delivery with no manual approval |
-
-### Continuous Integration (CI)
-
-- Developers commit and push to a shared repository (such as Git), usually several times a day.
-- Run unit tests locally before each commit as an extra check.
-- The CI service builds and runs unit tests automatically to catch errors immediately.
-
-### CI workflow
-
-- 1 check out code from source control; 2 commit changes; 3 CI server starts a build; 4a clean build triggers unit and integration tests; 4b on failure the developer is notified of the build failure; 5 developer is notified of test results.
-
-### Continuous Delivery and Continuous Deployment
-
-- Delivery: changes are prepared for production; the artefact goes to staging where advanced tests run (integration, acceptance, load, end-to-end); deploy to production after manual approval.
-- Deployment: extends delivery; changes are deployed to production automatically.
-- Only difference: manual approval.
-- A pipeline is a series of steps performed in order to deliver a new version: source control, build, staging, production. The slide cites an AWS page on continuous integration.
-
-### Team formation
-
-- Traditional: IT split into Development, Quality, Operations.
-- DevOps: IT split into Team 1, 2, 3, each with developers, testers and operations people.
-
-### GitOps
-
-- Term coined in 2017 in a blog series by Alexis Richardson, co-founder and CEO of Weaveworks. Used in the cloud-native and Kubernetes communities.
-- Definition: best practices and principles for managing application and infrastructure configuration, using Git as the single source of truth for declarative configuration and version control.
-- Developer-centric, with fully automated pipelines or workflows.
-- Atlassian: "code-based infrastructure and operational procedures that rely on Git as a source control system".
-- GitLab: operational framework applying DevOps practices (version control, collaboration, compliance, CI/CD) to infrastructure automation.
-- GitOps and infrastructure as code (IaC): 1 create a pull or merge request against main, 2 run CI, 3 approve, 4 run CD, then deploy to an environment such as Kubernetes or AWS.
-- In a nutshell: infrastructure code, configuration management and application code in Git; a change triggers a pipeline that updates the runtime to match.
-
-### GitOps tooling
-
-| Tooling type | Example |
-| --- | --- |
-| Git code repository | Git |
-| Git management tool | Bitbucket, GitHub, GitLab |
-| Continuous integration | CircleCI, Jenkins, Jenkins X, GitHub Actions |
-| Continuous delivery | ArgoCD, FluxCD, Spinnaker |
-| Container registry | Docker Hub, AWS ECR, GHCR |
-| Infrastructure provisioning | AWS CloudFormation, Pulumi, Terraform, AWS SAM |
-| Configuration manager | Ansible, Chef, Puppet, Helm charts (Kubernetes specific) |
-| Container orchestration | Kubernetes, Nomad |
-
-### Containers: singer analogy
-
-- A singer finds the mike broken at one concert and the speakers broken at another, so he carries his own mike and speakers everywhere. A container is that equipment: the software brings what it needs, so the environment cannot break it.
-
-### What are containers, Docker, Kubernetes
-
-- Container: standard package with code, runtime, system tools, system libraries and settings. Favoured for microservices.
-- Docker: popular, lightweight, portable, self-sufficient. Bundle = code, binaries, dependencies, so it runs wherever Docker runs (a Python app with libraries, a Java JAR). Layers: infrastructure, OS, Docker engine, apps each with own dependencies.
-- Kubernetes (K8s): container orchestration tool; manages deployment, scaling and operation of containers on a platform like Docker. Developed at Google labs, donated to the CNCF, open source, written in Golang.
-- Virtual machines vs containers: containers share the host OS under Docker; each VM carries a guest OS above a hypervisor. The weight row (containers lighter) is the usual consequence; size and start-up gain not measured in the chapter.
-
-### Chapter 5 demos
-
-- Toy pipeline lint, test, build, deploy:
-  - Commit 1: all four pass (2 files clean, 3 tests passed, built app-1.0.tar, deployed).
-  - Commit 2: `t_sub` fails, build and deploy SKIPPED, `deployed` is None. Broken change never reaches production.
-  - No approval step, so it models continuous deployment; add an approval flag before `deploy` for continuous delivery.
-- GitOps reconcile loop: cycle 1 finds 4 differences (api replicas, missing cache, leftover old-job, old web image) and fixes them; cycle 2 finds 0; a manual change (api replicas 5) is reverted in cycle 3 because Git says 2. Final in sync: True. ArgoCD and FluxCD run this loop continuously.
+- `DATABASE` is module level on purpose, it plays DynamoDB or S3. `local_counter` is the in-container state you must not rely on.
 
 ## Formulas and numbers to remember
+
 
 ```text
 releases per year = releases per day x 365
 servers needed    = ceil(requests per second / capacity per server)
+uptime            = hours running / total hours
 ```
 
-In words: convert every deployment rate to one unit before comparing, and round server counts up.
+In words: convert every deployment rate to one unit before comparing, round server counts up, and read uptime as the share of time the service works.
 
-Worked example: Amazon 23,000 per day gives 23,000 x 365 = 8,395,000 a year. An enterprise releasing once every 9 months gives 12 / 9 = about 1.3 a year, which is 274 days between releases. At 100 requests per second per server, 1,500 requests need 15 servers.
+Worked example: Amazon 23,000 per day gives $23,000 \times 365 = 8,395,000$ a year. An enterprise releasing once every 9 months gives $12 / 9$ = about 1.3 a year, which is 274 days between releases. At 100 requests per second per server, 1,500 requests need 15 servers. A VM up 98 of 100 hours has 98 percent uptime.
 
 | Item | Number |
 | --- | --- |
@@ -620,79 +652,38 @@ Worked example: Amazon 23,000 per day gives 23,000 x 365 = 8,395,000 a year. An 
 | Fixed fleet demo | 3,100 of 6,400 dropped; scaling 0 |
 | Server-seconds paid | Fixed 40, scaled 64 |
 | Circuit breaker demo | 6 of 10 reached the failing service |
-| Hotstar peaks | 13.9, 16.2, 25.3 million concurrent |
-| Flipkart | 6 October 2014, 70+ categories, three lakh orders in 6 hours, 10,000 to 100,000 requests |
+| Hotstar peaks | 13.9, 16.2, 25.3 million concurrent; 100 nodes plus another 100 |
+| Flipkart | 6 October 2014, opened 8 am, 70+ categories, three lakh orders in 6 hours, 10,000 to 100,000 requests |
 | Prime Video | 90 percent cost cut (deck figure, not verified) |
 | Lambda keep-alive | 30 to 45 minutes on the slide, not guaranteed |
 | CNCF | 24 graduated, 37 incubating (slide) |
 | Serverless demo | No reuse 4 cold; reuse 1 cold, 3 warm |
-| GitOps demo | 4, then 0, then 1 difference |
 | Market (projection) | USD 1.33 billion (2023) to USD 3.72 billion (2028), CAGR 22.88 percent |
-| Uber, Airbnb, Netflix | 4,000 microservices; 3,500 deploys a week in 65,000 cities (2022); cloud-native in 2016 |
-| GitOps term | 2017 |
+| Uber, Airbnb, Netflix | 4,000 microservices; 3,500 deploys a week in 65,000 cities (2017); cloud-native in 2016 |
+| Exam | Scenario based, no numericals |
+
+Session 3 numbers (uptime, CI workflow steps, GitOps demo, Kubernetes example, Lambda five steps) are in the [session 3 cheatsheet](/docs/bits/api-driven-cloud-architecture/session-3/cheatsheet).
 
 ## Flows and diagrams
 
-### Cloud-native pyramid and evolution
+### Evolution, pyramid and request path in words
 
-```mermaid
-flowchart LR
-  A["1980 to 1990<br/>Waterfall, monolith<br/>physical server, data centre"] --> B["2000<br/>Agile, N-tier<br/>virtual servers, hosted"]
-  B --> C["2010<br/>DevOps, microservices<br/>containers, cloud"]
-```
-
-```mermaid
-flowchart BT
-  L1["Cloud services<br/>Azure, AWS, Google Cloud"] --> L2["Containers"]
-  L2 --> L3["Microservices"]
-  L3 --> L4["DevOps with CI/CD"]
-```
-
-### Microservices request path
-
-```mermaid
-flowchart LR
-  C[Client] --> G["API gateway<br/>routing"]
-  G --> S1[Order service]
-  G --> S2[Payment service]
-  S1 --> D1[(Own database)]
-  S2 --> D2[(Own database)]
-```
-
-### CI, delivery and deployment
-
-```mermaid
-flowchart LR
-  A[Code change] --> B[Build]
-  B --> U[Unit tests]
-  U --> ST[Deploy to staging]
-  ST --> AT[Acceptance tests]
-  AT --> AP{"Manual approval?"}
-  AP -- "yes: continuous delivery" --> P[Deploy to production]
-  AP -- "none: continuous deployment" --> P
-  P --> SM[Smoke tests]
-```
-
-### GitOps reconcile loop
-
-```mermaid
-flowchart LR
-  G["Git<br/>desired state"] --> D{"Actual differs?"}
-  D -- "yes" --> A["Create, update<br/>or delete"]
-  A --> R[Runtime environment]
-  D -- "no" --> W[Compare again]
-  R --> D
-```
+- Evolution: waterfall, monolith, physical server, data centre (about 1980 to 1990); agile, N-tier, virtual servers, hosted (about 2000); DevOps, microservices, containers, cloud (about 2010).
+- Pyramid, base to top: cloud services, containers, microservices, DevOps with CI/CD.
+- Request path: client, API gateway, order or payment service, each with its own database.
 
 ### Circuit breaker
 
 ```mermaid
 flowchart LR
   C["Closed<br/>calls pass"] -- "3 failures" --> O["Open<br/>calls rejected"]
-  O -- "cooldown over" --> C
+  O -- "cooldown over" --> T["Try the service again"]
+  T -- "success" --> C
+  T -- "failure" --> O
 ```
 
 ## Compare and choose
+
 
 ### Three cloud application models
 
@@ -720,20 +711,18 @@ flowchart LR
 | Technology | One stack | Different stack per service |
 | Pipeline | One shared | One per service |
 | Failure | One bug can block or crash all | Fault isolation |
+| Best for | Small or moderate app, small team, simple deployment | Large system, independent domains, autonomous teams |
 | Cost | Simple at first, hard when large | Network, consistency, infrastructure, operations |
 
-### Delivery against deployment, VM against container
+### Serverless against a server you run
 
-| | Integration | Delivery | Deployment |
-| --- | --- | --- | --- |
-| Staging with advanced tests | Staging deploy only | Automatic | Automatic |
-| Production | None | After manual approval | Automatic |
-
-| | Virtual machine | Container |
+| | Server running all day | Serverless function |
 | --- | --- | --- |
-| Operating system | One guest OS per VM | Shares host OS |
-| Layer | Hypervisor | Container engine |
-| Start-up | Minutes | Seconds |
+| Idle time | Consumes resources with no uploads | Nothing runs between events |
+| Scaling | You manage it | Provider scales, copies run in parallel |
+| Long jobs | Fine | Poor fit, no control over environment |
+
+For DevOps, GitOps, VM against container and delivery against deployment, see the [session 3 cheatsheet](/docs/bits/api-driven-cloud-architecture/session-3/cheatsheet).
 
 ## Traps and common mistakes
 
@@ -741,6 +730,7 @@ flowchart LR
 - Latency equals throughput → latency is the delay of one request; more servers do not fix a slow path alone.
 - Everything in one failure domain → separate responsibilities so payment failing does not stop browsing.
 - Listing quality attributes as features → they are non-functional and must be designed in.
+- Quoting a Flipkart opening time other than 8 am → the course material says 8 am; treat it as unverified outside the course.
 - Calling a moved monolith cloud-native → check services, containers and pipelines.
 - Cloud-enabled equals cloud-based → enabled calls a few cloud services; based runs the whole app on the cloud.
 - Cloud-native is always cheaper → compare for your workload.
@@ -750,16 +740,14 @@ flowchart LR
 - A well-organised monolith is independent modules → still one deployment boundary.
 - Splitting without agreed interfaces → define API contracts first.
 - Ignoring the cost of distribution → plan timeouts, retries, consistency.
+- Pipeline per service belongs to the monolith → it belongs to microservices; a monolith has one pipeline.
 - Microservices always better → the video monitoring case saved 90 percent after consolidating.
 - "Serverless means no servers" → the provider manages them.
+- Serverless is just Lambda → it also needs a data store and a gateway, and more services.
 - State inside the function → vanishes at a cold start; use DynamoDB, S3, RDS.
 - Serverless for long-running work → pick another model.
-- Ignoring lock-in and cold starts → plan for both.
-- Delivery vs deployment confusion → only manual approval differs.
-- DevOps as a tool you buy → people, process and tools.
-- Editing production by hand under GitOps → next reconcile reverts it; change Git.
-- A container is a small VM → shares host OS.
-- Skipping local unit tests → a quick local run saves the shared build.
+- Ignoring lock-in and cold starts → plan for both; keep-alive time is not a guarantee.
+- DevOps, GitOps and container traps are in the [session 3 cheatsheet](/docs/bits/api-driven-cloud-architecture/session-3/cheatsheet).
 
 ## Likely questions
 
@@ -820,30 +808,51 @@ A new container is created when no warm one exists, adding latency. Others: vend
 </details>
 
 <details>
-<summary><strong>Q9.</strong> Continuous delivery against continuous deployment?</summary>
-
-Delivery waits for manual approval before production; deployment does not.
-
-</details>
-
-<details>
-<summary><strong>Q10.</strong> Someone sets 5 replicas by hand, Git says 2. Under GitOps?</summary>
-
-The reconcile loop sets it back to 2. Git is the single source of truth.
-
-</details>
-
-<details>
-<summary><strong>Q11.</strong> Why does a payment crash stop search in the monolith demo but not in microservices?</summary>
+<summary><strong>Q9.</strong> Why does a payment crash stop search in the monolith demo but not in microservices?</summary>
 
 The monolith shares one process. Microservices are separate servers, and the order service saves a pending order.
 
 </details>
 
 <details>
-<summary><strong>Q12.</strong> How is the exam set?</summary>
+<summary><strong>Q10.</strong> How is the exam set?</summary>
 
 Scenario based, for example monolith or microservices and which performs better. No numericals; small code snippets possible later.
+
+</details>
+
+<details>
+<summary><strong>Q11.</strong> The same payment request arrives twice. How is the customer protected?</summary>
+
+An idempotency key sent with the request lets the system recognise the repeat and return the earlier result, so there is no second charge. If the order then fails, a compensating transaction refunds the payment.
+
+</details>
+
+<details>
+<summary><strong>Q12.</strong> Which techniques let Hotstar serve 25.3 million concurrent users?</summary>
+
+CDN, load balancing, auto scaling, caching, monitoring and adaptive bit rate streaming, prepared in advance after predicting traffic and stress testing.
+
+</details>
+
+<details>
+<summary><strong>Q13.</strong> Why does a monolith pipeline block a release when only one team made a mistake?</summary>
+
+One code base, one build and one pipeline: a single failing test stops the shared release. With a pipeline per service only the failing service is held back.
+
+</details>
+
+<details>
+<summary><strong>Q14.</strong> Is serverless a good fit for a six-hour nightly job?</summary>
+
+Probably not: no control over the environment suits it badly. A container or VM fits better.
+
+</details>
+
+<details>
+<summary><strong>Q15.</strong> Under what conditions is a monolith the better choice?</summary>
+
+A small or moderate application, simple deployment needs and small teams: simpler, faster, cheaper, with less distributed-system overhead.
 
 </details>
 
@@ -892,26 +901,10 @@ def handler(event, context):
     return {"status": code, "body": item}
 ```
 
-GitOps diff:
-
-```python
-def diff(desired, actual):
-    changes = []
-    for name in sorted(set(desired) | set(actual)):
-        want, have = desired.get(name), actual.get(name)
-        if want is None:
-            changes.append(("delete", name, have, None))
-        elif have is None:
-            changes.append(("create", name, None, want))
-        elif want != have:
-            changes.append(("update", name, have, want))
-    return changes
-```
-
 ## Read more
 
 - [Modern application requirements](/docs/bits/api-driven-cloud-architecture/session-2/modern-application-requirements): general requirements, quality attributes, Flipkart and Hotstar slides.
 - [Cloud-enabled, cloud-based and cloud-native](/docs/bits/api-driven-cloud-architecture/session-2/cloud-enabled-based-and-native): four shifts, three models, pyramid, CNCF.
 - [Monolith and microservices](/docs/bits/api-driven-cloud-architecture/session-2/monolith-and-microservices): sale failures, Hotstar techniques, monolith limits, microservice properties, pipelines.
 - [Serverless computing](/docs/bits/api-driven-cloud-architecture/session-2/serverless-computing): FaaS, Lambda, stack, state, cold start, exam style.
-- [DevOps, GitOps and containers](/docs/bits/api-driven-cloud-architecture/session-2/devops-gitops-containers): DevOps, CI/CD, GitOps, Docker, Kubernetes.
+- [Session 3 cheatsheet](/docs/bits/api-driven-cloud-architecture/session-3/cheatsheet): DevOps, CI/CD, GitOps, containers, Docker, Kubernetes, FTGO pipelines, AWS serverless services and the five steps of Lambda.

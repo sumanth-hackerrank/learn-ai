@@ -44,8 +44,8 @@ A child learns a language by hearing it, long before anyone hands them a grammar
 | Masked language modelling (MLM) | Hide some tokens and predict them from both sides | "`[MASK]` quick brown fox" predicts "the" |
 | Causal language modelling (CLM) | Predict the next token from the previous ones only | "the quick" predicts "brown" |
 | Teacher forcing | In training, feed the true previous token at each position, not the model's own guess | Position 3 sees the real word 2 |
-| Cross-entropy loss | Average of `-log P(true next token)` over positions | True token got 0.5, loss 0.6931 |
-| Perplexity | `exp(loss)`: how many equally likely choices the model is torn between | Loss 1.3863 gives perplexity 4 |
+| Cross-entropy loss | Average of $-\log P(\text{true next token})$ over positions | True token got 0.5, loss 0.6931 |
+| Perplexity | $\exp(\text{loss})$: how many equally likely choices the model is torn between | Loss 1.3863 gives perplexity 4 |
 | Encoder-only, decoder-only, encoder-decoder | The three Transformer shapes | BERT, GPT and Llama, T5 |
 
 <Infographic
@@ -69,18 +69,18 @@ Two small calculations carry the chapter: the loss, and the three attention mask
 **Loss and perplexity by hand.**
 
 1. Take three positions. The model gives the true next token probability 0.5, 0.25 and 0.125.
-2. Loss at each position is `-ln p`: `-ln 0.5 = 0.6931`, `-ln 0.25 = 1.3863`, `-ln 0.125 = 2.0794`.
-3. Average them: `(0.6931 + 1.3863 + 2.0794) / 3 = 1.3863`. That is L.
-4. Perplexity is `exp(1.3863) = 4.0`. The three inverse probabilities were 2, 4 and 8; their geometric mean is the cube root of 64, which is 4.
+2. Loss at each position is $-\ln p$: $-\ln 0.5 = 0.6931$, $-\ln 0.25 = 1.3863$, $-\ln 0.125 = 2.0794$.
+3. Average them: $(0.6931 + 1.3863 + 2.0794) / 3 = 1.3863$. That is $L$.
+4. Perplexity is $\exp(1.3863) = 4.0$. The three inverse probabilities were 2, 4 and 8; their geometric mean is the cube root of 64, which is 4.
 
 In words: perplexity 4 means the model is, on average, as unsure as if it had to pick uniformly among 4 tokens.
 
 **Masks by hand.** Take the source "the cat sat down" (4 tokens) and the target "le chat assis" (3 tokens). A 1 means "may look at".
 
 1. Encoder (bidirectional): every token sees every token, 16 visible pairs out of 16.
-2. Decoder (causal): token `i` sees tokens 0 to `i`, so `1 + 2 + 3 + 4 = 10` of 16.
+2. Decoder (causal): token $i$ sees tokens 0 to $i$, so $1 + 2 + 3 + 4 = 10$ of 16.
 3. Cross: each of the 3 target tokens sees all 4 source tokens, 12 of 12.
-4. Causal softmax for "cat": the scores against "the" and "cat" are 0 and 0.707, and the two future scores are minus infinity. The weights are `1 / (1 + 2.028) = 0.330` and `0.670`, and exactly 0 for the hidden pair.
+4. Causal softmax for "cat": the scores against "the" and "cat" are 0 and 0.707, and the two future scores are minus infinity. The weights are $1 / (1 + 2.028) = 0.330$ and $0.670$, and exactly 0 for the hidden pair.
 
 In words: a mask is a grid of permissions; a hidden score of minus infinity gets weight exactly zero, and the visible weights still add up to 1.
 
@@ -108,7 +108,7 @@ You have to keep track of new models. A good way is Hugging Face. Each model has
 
 **A reader would ask: can I configure the context length?** No. The context length is not a configurable parameter. It is a fixed length that a given LLM offers. Input and output combined must fit in that length.
 
-**A reader would ask: what is the shape of the output of the LM head?** For one token the output is `1 x V`, where V is the vocabulary size. For a sequence of N tokens it is `N x V`. The single-token picture is for understanding what happens in next-token prediction. When all the matrix multiplications run in parallel, which is what training does, the output has one row per position of the sequence. Module 3 shows the matrix shape at every layer. At inference you only perform next-token prediction, one token at a time, so the one-token picture makes more sense there.
+**A reader would ask: what is the shape of the output of the LM head?** For one token the output is $1 \times V$, where V is the vocabulary size. For a sequence of N tokens it is $N \times V$. The single-token picture is for understanding what happens in next-token prediction. When all the matrix multiplications run in parallel, which is what training does, the output has one row per position of the sequence. Module 3 shows the matrix shape at every layer. At inference you only perform next-token prediction, one token at a time, so the one-token picture makes more sense there.
 
 **A reader would ask: when a capability is "decided by the model", who decides?** The capability is fixed during training, by the publisher of the model. If you use Meta's Llama, what is decided is what Meta did during training. Nothing is decided at run time.
 
@@ -190,21 +190,24 @@ The loss is still the classical cross-entropy, because the final layer is still 
 />
 
 :::note Added for this site
-Parallel training only works because of the causal mask. The grid above shows it: in the lower triangle, position `i` sees tokens 0 to `i` and nothing later. Remove the mask and every position can read its own answer. The code section prints this failure.
+Parallel training only works because of the causal mask. The grid above shows it: in the lower triangle, position $i$ sees tokens 0 to $i$ and nothing later. Remove the mask and every position can read its own answer. The code section prints this failure.
 :::
 
 ## Cross-entropy loss and perplexity
 
-For the predicted token we have the actual (ground-truth) token. We compute the negative log-likelihood loss per token, take the average, and during training try to reduce it. The formula is the cross-entropy loss over T tokens, which is the negative log-likelihood of the next token. It is written probabilistically as the probability of the next token given all the previous tokens. That is the next-token prediction.
+For the predicted token we have the actual (ground-truth) token. We compute the negative log-likelihood loss per token, take the average, and during training try to reduce it. The formula is the cross-entropy loss over $T$ tokens, which is the negative log-likelihood of the next token. It is written probabilistically as the probability of the next token given all the previous tokens. That is the next-token prediction.
 
-```text
-L = -(1/T) * sum over t of log P(w[t+1] | w[1..t])
-Perplexity = exp(L)
-```
+$$
+L = -\frac{1}{T} \sum_{t=1}^{T} \log P(w_{t+1} \mid w_1, \dots, w_t)
+$$
+
+$$
+\text{Perplexity} = \exp(L)
+$$
 
 In words: at each position, look up the probability the model gave to the true next token, take its negative log, and average over positions. Perplexity undoes the log.
 
-Another number that is generally reported during training is **perplexity**, which is the exponential of the loss, `e` raised to `L`. There are other formulas, but you can calculate perplexity from the loss, and it is nothing but `e^L`. The lower the perplexity, the better the next-token prediction. When you watch the training of models, perplexity is one of the numbers you want to look at: lower is better. Lower perplexity means lower loss.
+Another number that is generally reported during training is **perplexity**, which is the exponential of the loss, $e$ raised to $L$. There are other formulas, but you can calculate perplexity from the loss, and it is nothing but $e^L$. The lower the perplexity, the better the next-token prediction. When you watch the training of models, perplexity is one of the numbers you want to look at: lower is better. Lower perplexity means lower loss.
 
 That is the classical training. Teacher forcing was introduced in RNNs, which is why this chapter spends little time on it: it is a recap of what you have already done.
 
@@ -409,7 +412,7 @@ count of 'The' in the data: 2
 
 **Line by line.**
 
-- `X = ids[:-1]` and `Y = ids[1:]` are the whole trick: the label at position t is the input at position t + 1.
+- `X = ids[:-1]` and `Y = ids[1:]` are the whole trick: the label at position $t$ is the input at position $t + 1$.
 - `WordLevelTrainer` builds the vocabulary from the text before any model exists, which is the order in real pipelines: tokenizer first, model second.
 
 ### The three objectives on one sentence
@@ -536,7 +539,7 @@ causal: 'sat'   sees ['the', 'cat', 'sat']
 causal: 'down'  sees ['the', 'cat', 'sat', 'down']
 ```
 
-**Reading the output.** The three counts, 16, 10 and 12, are the hand counts from the worked example. The causal grid is the lower triangle: row "sat" has ones under "the", "cat" and "sat" and a zero under "down". The cross grid is 3 x 4, not square, because target tokens look at source tokens. If the causal grid had ones above the diagonal, a decoder could read its own answers during training.
+**Reading the output.** The three counts, 16, 10 and 12, are the hand counts from the worked example. The causal grid is the lower triangle: row "sat" has ones under "the", "cat" and "sat" and a zero under "down". The cross grid is $3 \times 4$, not square, because target tokens look at source tokens. If the causal grid had ones above the diagonal, a decoder could read its own answers during training.
 
 **Line by line.**
 
@@ -618,7 +621,7 @@ The last four lines are the real test. Changing token 3's key and value to huge 
 
 **Line by line.**
 
-- `scores.masked_fill(~causal, float("-inf"))` sets every hidden score to minus infinity. Since `e` to the minus infinity is 0, softmax gives those positions zero weight.
+- `scores.masked_fill(~causal, float("-inf"))` sets every hidden score to minus infinity. Since $e$ to the minus infinity is 0, softmax gives those positions zero weight.
 - `q[None]` adds a batch dimension, because `scaled_dot_product_attention` expects a leading batch axis.
 - `is_causal=True` asks PyTorch to build the same lower-triangular mask internally, so we do not pass one.
 
@@ -650,7 +653,7 @@ L = 1.3863  perplexity = exp(L) = 4.0000
 F.cross_entropy on the same rows: 1.3863
 ```
 
-**Reading the output.** The three per-token losses and their mean are the numbers from the worked example. `F.cross_entropy` gives 1.3863 too, because each row's true token (index 0, 2, 1) has probability 0.5, 0.25 and 0.125; the other probabilities in a row do not enter the loss. If you saw 0.6021 you would have used log base 10 by mistake; perplexity is only `exp(L)` when L uses the natural log.
+**Reading the output.** The three per-token losses and their mean are the numbers from the worked example. `F.cross_entropy` gives 1.3863 too, because each row's true token (index 0, 2, 1) has probability 0.5, 0.25 and 0.125; the other probabilities in a row do not enter the loss. If you saw 0.6021 you would have used log base 10 by mistake; perplexity is only $\exp(L)$ when $L$ uses the natural log.
 
 **Line by line.**
 
@@ -736,7 +739,7 @@ hardest position: learns -> grammar loss 0.0049
 
 **Reading the output.** Before training the loss is 2.1089, close to the 2.0794 of a uniform guess over 8 words, which is what an untrained model should score. If step 0 were far above that, the initial weights would be too large. The masked pass and the 13 prefix runs agree to six decimals, so the mask really does stop each position from seeing later tokens.
 
-The final perplexity of 1.002 is not a triumph: 13 positions, each with its own position embedding, are easy to memorise. The hardest position is "learns", the one word followed by two different words in the text; a model that had learned language rather than positions could not do better there than a loss of `ln 2 = 0.693`.
+The final perplexity of 1.002 is not a triumph: 13 positions, each with its own position embedding, are easy to memorise. The hardest position is "learns", the one word followed by two different words in the text; a model that had learned language rather than positions could not do better there than a loss of $\ln 2 = 0.693$.
 
 **Line by line.**
 
@@ -914,16 +917,16 @@ Pick a mask and click a token to watch which positions it may attend to, because
 
 - **Thinking "open" means "open-source".** Downloadable weights feel like full openness. Open-weight models usually publish no data details. Check which of the three levels a model is at before you promise anyone reproducibility or a data audit.
 - **Counting unique tokens as the dataset size.** The vocabulary is what you remember from tokenizer training, so it feels like "the data". The 15T-style figures count every occurrence; count training tokens, as the first code block does (9 entries, 14 tokens).
-- **Reading a very low training loss as success.** Lower is better, so near zero feels best. On a tiny text it means memorisation, and without a causal mask it means leaked labels (0.146 in training, 4.409 in generation). Always compare with the loss of a uniform guess, `ln V`, and score on held-out text.
-- **Computing perplexity with the wrong log.** Many libraries default to the natural log, but some report bits. `exp(L)` is only right when L is in nats; if L is in bits, perplexity is `2 ** L`.
-- **Writing the causal mask the wrong way round, or with zeros.** `triu` and `tril` look alike, and an upper triangle still looks like a mask. It lets each token see the future. Setting a hidden score to 0 feels like switching it off, but `e^0 = 1`; use minus infinity, or `is_causal=True`.
+- **Reading a very low training loss as success.** Lower is better, so near zero feels best. On a tiny text it means memorisation, and without a causal mask it means leaked labels (0.146 in training, 4.409 in generation). Always compare with the loss of a uniform guess, $\ln V$, and score on held-out text.
+- **Computing perplexity with the wrong log.** Many libraries default to the natural log, but some report bits. $\exp(L)$ is only right when $L$ is in nats; if L is in bits, perplexity is $2^L$.
+- **Writing the causal mask the wrong way round, or with zeros.** `triu` and `tril` look alike, and an upper triangle still looks like a mask. It lets each token see the future. Setting a hidden score to 0 feels like switching it off, but $e^0 = 1$; use minus infinity, or `is_causal=True`.
 
 ## Practice questions
 
 <details>
 <summary><strong>Q1 (Easy).</strong> A model gives the true next token probability 0.8 at one position and 0.2 at another. What are L and the perplexity?</summary>
 
-Loss per position: `-ln 0.8 = 0.2231` and `-ln 0.2 = 1.6094`. L is their mean, 0.9163. Perplexity is `exp(0.9163) = 2.5`. Check: the inverse probabilities are 1.25 and 5, and their geometric mean is the square root of 6.25, which is 2.5.
+Loss per position: $-\ln 0.8 = 0.2231$ and $-\ln 0.2 = 1.6094$. $L$ is their mean, 0.9163. Perplexity is $\exp(0.9163) = 2.5$. Check: the inverse probabilities are 1.25 and 5, and their geometric mean is the square root of 6.25, which is 2.5.
 
 </details>
 
@@ -937,7 +940,7 @@ There is a supervised signal: every input has a label and the model is trained w
 <details>
 <summary><strong>Q3 (Easy).</strong> How many visible pairs does a causal mask have for a 6-token sequence, and how many for a bidirectional one?</summary>
 
-Causal: token `i` (counting from 1) sees `i` tokens, so `1 + 2 + 3 + 4 + 5 + 6 = 21`. Bidirectional: `6 x 6 = 36`. In general the causal count is `n(n + 1)/2`, which for `n = 4` gives the 10 printed above.
+Causal: token $i$ (counting from 1) sees $i$ tokens, so $1 + 2 + 3 + 4 + 5 + 6 = 21$. Bidirectional: $6 \times 6 = 36$. In general the causal count is $n(n + 1)/2$, which for $n = 4$ gives the 10 printed above.
 
 </details>
 
@@ -951,7 +954,7 @@ Causal: token `i` (counting from 1) sees `i` tokens, so `1 + 2 + 3 + 4 + 5 + 6 =
 <details>
 <summary><strong>Q5 (Stretch).</strong> Explain why a decoder-only model can learn from every position of a sequence in one forward pass, but would learn nothing useful if the causal mask were removed during training.</summary>
 
-With the mask, position `i` sees only tokens 0 to `i` and must predict token `i + 1`, which it cannot see. So all `n - 1` predictions are honest and can be computed in parallel, and teacher forcing supplies the true tokens as inputs. Without the mask, position `i` can attend to token `i + 1`, its own target. The model learns to copy it, reaching a low training loss.
+With the mask, position $i$ sees only tokens 0 to $i$ and must predict token $i + 1$, which it cannot see. So all $n - 1$ predictions are honest and can be computed in parallel, and teacher forcing supplies the true tokens as inputs. Without the mask, position $i$ can attend to token $i + 1$, its own target. The model learns to copy it, reaching a low training loss.
 
 At generation time the next token does not exist yet, so the copying trick fails. The code shows it: 0.146 in training and 4.409 with the future hidden, against 2.079 for guessing.
 

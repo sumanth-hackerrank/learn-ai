@@ -43,7 +43,7 @@ import Infographic from '@site/src/components/Infographic';
 
 ## Case study: Flipkart's big billion sale
 
-- **The event**: the sale was launched on 6 October and opened at midnight.
+- **The event**: the sale was launched on 6 October and opened at 8 am.
   - Discounts were offered across more than 70 categories.
   - There were flash sales and promotional offers.
 - **Why take this case**: an ordinary e-commerce application has relatively predictable traffic. A major sale does not.
@@ -104,6 +104,7 @@ import Infographic from '@site/src/components/Infographic';
 
 ## Monolithic architecture
 
+- **Application architecture** describes how the different parts of an application are organised, how they communicate and how they work together.
 - **Definition**: a monolithic application is packaged and deployed as one unit, one piece.
   - It may have separate services or modules, but finally it is one deployable application.
 - **Characteristics**
@@ -120,6 +121,7 @@ import Infographic from '@site/src/components/Infographic';
 ### Food delivery as a monolith
 
 - **Take Swiggy and Zomato as the example.** These are the business functions: customer management, restaurant management, menu browsing, order placement, payment processing and delivery tracking.
+- **A food delivery application has many functionalities**: user login, registration, restaurant searching, food ordering, payment processing, delivery tracking and notifications.
 - **In a monolith, all of these are part of one deployable system.**
 - **The workflow when a customer places an order**
   - The application checks the restaurant menu.
@@ -129,6 +131,18 @@ import Infographic from '@site/src/components/Infographic';
 - **Logically these functions are different, but they execute within the same application deployment.**
 - **A bug fix means rebuilding, testing and deploying the entire application.**
 - **Well-organised modules still share a deployment boundary.**
+
+```mermaid
+flowchart TD
+  C["Customer places an order"] --> M
+  subgraph M["One deployable application"]
+    A["Check restaurant menu"] --> B["Create the order"]
+    B --> P["Process the payment"]
+    P --> D["Update delivery information"]
+  end
+  M --> F["Bug fix in any module"]
+  F --> R["Rebuild, test and deploy the entire application"]
+```
 
 <Infographic src="/img/bits-api/s2-microservices-ftgo-monolith.png" alt="Food delivery application as one hexagonal monolith with REST API, web UI, order, restaurant and delivery management, notification, billing and payments modules, a MySQL adapter, and adapters to Twilio, AWS SES and Stripe" caption="Look at how many functions sit inside one hexagon, and that only the adapters at the edge reach outside services." />
 
@@ -183,6 +197,16 @@ import Infographic from '@site/src/components/Infographic';
   - Operational complexity.
 - **Still, if you want independent development and scaling, that benefit outweighs the complexity of distributed systems.** That is where microservices are required.
 
+```mermaid
+flowchart TD
+  Q{"Need independent scaling,<br/>faster releases or fault isolation?"}
+  Q -->|"yes"| W{"Does the benefit outweigh<br/>distributed-system complexity?"}
+  Q -->|"no"| MONO["A monolith can be simpler,<br/>faster and cheaper"]
+  W -->|"yes"| MS["Microservices are required"]
+  W -->|"no"| MONO
+  MS --> COST["Accept the costs:<br/>network communication, data consistency,<br/>extra infrastructure, operational complexity"]
+```
+
 ### Example architecture
 
 - **Service decomposition**: the application is separated into multiple back-end services, and each service is accessed through APIs.
@@ -193,6 +217,18 @@ import Infographic from '@site/src/components/Infographic';
   - Services communicate through APIs or asynchronous messaging.
   - Each service may have its own database or data model.
 - **The benefit**: application capabilities are managed independently.
+
+```mermaid
+flowchart TD
+  CL["Client application"] --> GW["API gateway<br/>common entry point"]
+  GW -->|"routes the request"| S1["Service 1"]
+  GW -->|"routes the request"| S2["Service 2"]
+  GW -->|"routes the request"| S3["Service 3"]
+  S1 --> D1[("Own database")]
+  S2 --> D2[("Own database")]
+  S3 --> D3[("Own database")]
+  S1 <-->|"APIs or asynchronous messaging"| S2
+```
 
 <Infographic src="/img/bits-api/s2-microservices-example-architecture.png" alt="A client calls an API gateway, which routes to five microservices, each with its own database" caption="Follow the red arrows from the gateway to each service and then down to its own database." />
 
@@ -225,6 +261,8 @@ import Infographic from '@site/src/components/Infographic';
   - It reduces integration ambiguity.
   - Teams can develop independently.
 
+- The request body, the response and the parallel-team benefits of API-first design are in [Microservices in depth](/docs/bits/api-driven-cloud-architecture/session-3/microservices-in-depth).
+
 <Infographic src="/img/bits-api/s2-microservices-food-delivery.png" alt="Food delivery microservices: courier, consumer and restaurant clients reach an API gateway and a Restaurant Web UI, which call REST APIs on Order, Restaurant, Kitchen, Delivery, Accounting and Notification services, each with its own database, and adapters to Stripe, Twilio and AWS SES" caption="Notice that each service has its own database; the note says a service's data is private." />
 
 - **Reading the figure**: the gateway routes mobile requests to services. Services follow business capabilities (domain-driven design subdomains). Every service has an API, and a service's data is private to it.
@@ -240,6 +278,25 @@ import Infographic from '@site/src/components/Infographic';
   - Deployment frequency increases.
   - The scope of each release is reduced.
   - Failures are easier to isolate.
+```mermaid
+flowchart LR
+  subgraph MO["Monolith: one pipeline"]
+    direction TB
+    T1["Teams A to D merge changes"] --> B1["One build"]
+    B1 --> X{"Critical bug<br/>in some module?"}
+    X -->|"yes"| H["Delay the complete release"]
+    X -->|"no"| REL["One release"]
+  end
+  subgraph MI["Microservices: pipeline per service"]
+    direction TB
+    S1["Service 1 pipeline"] --> L1["Release 1"]
+    S2["Service 2 pipeline"] --> Y{"Problem in<br/>this pipeline?"}
+    Y -->|"yes"| HOLD["Only this service waits"]
+    Y -->|"no"| L2["Release 2"]
+  end
+```
+
+- What CI and CD mean, the example per architecture and the stages of a service pipeline are in [Microservices in depth](/docs/bits/api-driven-cloud-architecture/session-3/microservices-in-depth).
 
 <Infographic src="/img/bits-api/s2-microservices-cicd-compare.png" alt="Left: teams A to D feed one release candidate that is blocked from production by a failing team. Right: each team has its own release lane to production" caption="Find the red crosses: on the left one failure blocks the shared release candidate, on the right it blocks only its own lane." />
 
@@ -399,9 +456,9 @@ Run both with `python mono.py` and `python micro.py` using Python 3.12 and only 
 
 ## More from the course material
 
-The deck covers these points that the lecture reached only partly.
+The course material covers these points further.
 
-### Monolith definition and limitations, as written on the slides
+### Monolith definition and limitations
 
 - **Monolith** means composed all in one piece.
 - **Monoliths** are typically complex applications that encompass several tightly coupled functions.
@@ -426,7 +483,7 @@ The deck covers these points that the lecture reached only partly.
 | Netflix | 500 per day |
 | Twitter | 3 per week |
 
-- **These are the deck's figures**, not checked against a current source.
+- **These are the course material's figures**, not checked against a current source.
 
 ### FTGO pipelines
 
@@ -435,6 +492,10 @@ The deck covers these points that the lecture reached only partly.
 - **Monolithic hell**: a large development organisation commits to a single source code repository. This creates communication and coordination overhead.
 - **The path from code commit to production is long and arduous.** Changes wait in a queue until they can be manually tested.
 - **The application is large, complex, unreliable and difficult to maintain.**
+- **Why it is called monolithic hell**: operational difficulties arise when the application becomes large and tightly coupled.
+  - Picture five teams, for customers, restaurants, orders, payments and delivery, all contributing to one application.
+  - A release needs every change integrated into a shared build, and the application must pass all the required tests.
+  - If one test fails, or one team introduces a bug while another team has finished, the release is blocked for everyone.
 
 <Infographic src="/img/bits-api/s2-microservices-ftgo-microservices-pipeline.png" alt="Order, restaurant and delivery management teams each with their own source repository and deployment pipeline running Jenkins CI to their own service in production" caption="Compare with the previous figure: three teams, three repositories, three pipelines." />
 
@@ -442,15 +503,44 @@ The deck covers these points that the lecture reached only partly.
   - Each service has its own source code repository.
   - Each service has its own automated deployment pipeline.
   - The result is small, simple, reliable services that are easy to maintain.
+- **Contract and integration tests** in the independent pipelines reduce tight coupling.
+- **Benefit**: a team that changes its service builds, tests and deploys just that service, without redeploying the others.
+- The stage-by-stage pipeline, compatibility rules and rollback are in [Microservices in depth](/docs/bits/api-driven-cloud-architecture/session-3/microservices-in-depth).
 
 ### Recent shift back towards a monolith
 
-- **Amazon Prime Video's streaming service** moved away from a microservices-plus-serverless model to a monolithic architecture, according to the deck.
+- **Amazon Prime Video's streaming service** moved away from a microservices-plus-serverless model to a monolithic architecture, according to the course material.
 - **It reports** that the workload's cost and scalability improved vastly.
 - **The team moved all components into a single process**, hosted on EC2 and ECS.
 - **It claims a 90 percent reduction in operational costs.**
+- **This challenges the assumption that microservices are always better.** The workload was a video monitoring (processing) system that had been built from microservices and was redesigned into a more consolidated architecture.
+- **Why microservices can be expensive**: picture a video system with several small services. One receives the video, another analyses it, another checks the result and another stores it. If they continuously exchange large amounts of data, the system pays for:
+  - network communication and data transfer, including serialization;
+  - additional infrastructure;
+  - increased latency, because several services must communicate;
+  - more complex monitoring and debugging, and extra operational complexity.
+- **What changed**: the components were combined into one process hosted on Amazon EC2 and ECS. Components that run together exchange information in memory instead of through remote calls, so data transfer, communication and infrastructure overhead fall.
+```mermaid
+flowchart LR
+  subgraph BEFORE["Before: microservices"]
+    direction LR
+    A1["Receive video"] -->|"network and serialization"| A2["Analyse"]
+    A2 -->|"network and serialization"| A3["Check result"]
+    A3 -->|"network and serialization"| A4["Store"]
+  end
+  subgraph AFTER["After: one process on EC2 and ECS"]
+    direction LR
+    B1["Receive video"] -->|"in memory"| B2["Analyse"]
+    B2 -->|"in memory"| B3["Check result"]
+    B3 -->|"in memory"| B4["Store"]
+  end
+  BEFORE ==>|"consolidated"| AFTER
+```
+
+- **Choose the architecture by requirements.** A monolith can be simpler, faster and cheaper than a distributed microservice design, as in this case. When to use which is worked through in [Microservices in depth](/docs/bits/api-driven-cloud-architecture/session-3/microservices-in-depth).
+
 :::note Not verified
-The deck cites two articles for this. The figure and the details were not checked against the original source for this site. Treat the lesson, that microservices are a choice with costs and not a rule, as the point.
+The course material cites two articles for this. The figure and the details were not checked against the original source for this site. Treat the lesson, that microservices are a choice with costs and not a rule, as the point.
 :::
 
 ## Common mistakes
@@ -494,7 +584,21 @@ In the monolith, all modules share one process, so a payment crash ends everythi
 <details>
 <summary><strong>Q5 (Stretch).</strong> When would you keep a monolith even though you know microservices?</summary>
 
-When you do not need independent scaling, fast independent releases or fault isolation, the benefit may not outweigh the network, consistency and operational complexity of a distributed system. The deck's Prime Video example, as cited, points the same way.
+When you do not need independent scaling, fast independent releases or fault isolation, the benefit may not outweigh the network, consistency and operational complexity of a distributed system. The Prime Video example, as cited, points the same way.
+
+</details>
+
+<details>
+<summary><strong>Q6 (Medium).</strong> Why can a team see a monolith pipeline block a release even when only one team made a mistake?</summary>
+
+All teams share one code base, one build and one deployment pipeline. One failing test or bug stops the shared release, so every other team's finished work waits. With a pipeline per service, only the failing service is held back.
+
+</details>
+
+<details>
+<summary><strong>Q7 (Medium).</strong> A video system split into many services spends heavily on moving data between them. What can be done, and what does it show?</summary>
+
+Combine the chatty components into one process, as one Prime Video workload did on EC2 and ECS. It removes network transfer, serialization and extra infrastructure. It shows that architecture should be chosen from requirements, not by default.
 
 </details>
 
@@ -506,8 +610,9 @@ When you do not need independent scaling, fast independent releases or fault iso
 - I can define a microservice by its four properties and the single responsibility principle.
 - I can explain API-first design with `GET /orders/123`.
 - I can compare a monolith pipeline with a pipeline per service.
+- I can say when a monolith is the better choice and why.
 
 ## Where to go next
 
 - Next: [Serverless computing](/docs/bits/api-driven-cloud-architecture/session-2/serverless-computing).
-- Related: [DevOps, GitOps and containers](/docs/bits/api-driven-cloud-architecture/session-2/devops-gitops-containers), which covers the CI/CD pipelines in more depth.
+- Related: [DevOps and CI/CD](/docs/bits/api-driven-cloud-architecture/session-3/devops-and-ci-cd), which covers the pipelines in depth.

@@ -18,7 +18,7 @@ import BitsMirageLab from '@site/src/components/viz/BitsMirageLab';
 :::tip Before you start
 
 - Next-token prediction, data mixing and annealing ([Pre-training data](/docs/bits/llm-for-gen-ai/session-2/pre-training-data)).
-- The compute formula C = 6ND and tokens per parameter ([Scaling laws](/docs/bits/llm-for-gen-ai/session-2/scaling-laws)).
+- The compute formula $C = 6ND$ and tokens per parameter ([Scaling laws](/docs/bits/llm-for-gen-ai/session-2/scaling-laws)).
 - Continued pre-training and the learning-rate schedule ([Domain adaptation](/docs/bits/llm-for-gen-ai/session-2/domain-adaptation)).
 - What a Mixture-of-Experts model is ([Pre-training objectives and architecture families](/docs/bits/llm-for-gen-ai/session-2/pre-training-objectives)).
 
@@ -72,20 +72,20 @@ The cost of that line is set by one product: active parameters times tokens. A d
 
 ## Worked example, step by step
 
-Compute with C = 6 x N x D, where C is training compute in floating-point operations (FLOPs), N is active parameters and D is training tokens.
+Compute with $C = 6 \times N \times D$, where $C$ is training compute in floating-point operations (FLOPs), $N$ is active parameters and $D$ is training tokens.
 
-1. Llama 3.1 405B: N = 405 x 10^9, D = 15.6 x 10^12. First 6 x 405 = 2,430. Then 2,430 x 15.6 = 37,908. So C = 37,908 x 10^21 = 3.79 x 10^25 FLOPs.
-2. DeepSeek-V3: N = 37 x 10^9 active, D = 14.8 x 10^12. First 6 x 37 = 222. Then 222 x 14.8 = 3,285.6. So C = 3.29 x 10^24 FLOPs.
-3. Ratio: 3.79 x 10^25 / 3.29 x 10^24 = 11.5. Llama 3.1 405B used about 11.5 times the compute.
-4. If DeepSeek-V3 used all 671B parameters per token: 6 x 671 x 14.8 = 59,584.8, so 5.96 x 10^25 FLOPs, 18.1 times its real cost.
+1. Llama 3.1 405B: $N = 405 \times 10^9$, $D = 15.6 \times 10^{12}$. First $6 \times 405 = 2{,}430$. Then $2{,}430 \times 15.6 = 37{,}908$. So $C = 37{,}908 \times 10^{21} = 3.79 \times 10^{25}$ FLOPs.
+2. DeepSeek-V3: $N = 37 \times 10^9$ active, $D = 14.8 \times 10^{12}$. First $6 \times 37 = 222$. Then $222 \times 14.8 = 3{,}285.6$. So $C = 3.29 \times 10^{24}$ FLOPs.
+3. Ratio: $3.79 \times 10^{25} / (3.29 \times 10^{24}) = 11.5$. Llama 3.1 405B used about 11.5 times the compute.
+4. If DeepSeek-V3 used all 671B parameters per token: $6 \times 671 \times 14.8 = 59{,}584.8$, so $5.96 \times 10^{25}$ FLOPs, 18.1 times its real cost.
 
 In words: compute is six times the active parameters times the tokens, so halving either halves the bill.
 
 Now the metric mirage, by hand. A model gets each token of a 10-token answer right with probability p, and exact match needs all 10.
 
-5. p = 0.5: exact match = 0.5^10 = 0.001, so about 1 in 1,000.
-6. p = 0.9: exact match = 0.9^10 = 0.349.
-7. p = 0.98: exact match = 0.98^10 = 0.817.
+5. $p = 0.5$: exact match $= 0.5^{10} = 0.001$, so about 1 in 1,000.
+6. $p = 0.9$: exact match $= 0.9^{10} = 0.349$.
+7. $p = 0.98$: exact match $= 0.98^{10} = 0.817$.
 
 In words: a per-token accuracy that rises steadily turns into an exact-match score that sits near zero and then shoots up.
 
@@ -211,12 +211,12 @@ The long-context stage used 75% of documents at 16K to 32K tokens and 25% at 4K 
 
 ### What pre-training costs
 
-Using C ≈ 6 · N · D, with N the active parameters and D the training tokens, real runs need thousands of GPUs for months.
+Using $C \approx 6 \cdot N \cdot D$, with $N$ the active parameters and $D$ the training tokens, real runs need thousands of GPUs for months.
 
-| Model | Size | Tokens | Compute (6·N·D) | Hardware | GPU-hours | Precision |
+| Model | Size | Tokens | Compute ($6ND$) | Hardware | GPU-hours | Precision |
 | --- | --- | --- | --- | --- | --- | --- |
-| Llama 3.1 405B | 405B dense | 15.6T | About 3.8 x 10^25 FLOPs | Up to 16K H100 | About 30.8M H100-hours | BF16 |
-| DeepSeek-V3 | 671B MoE (37B active) | 14.8T | About 3.3 x 10^24 FLOPs | 2,048 H800 | About 2.8M H800-hours (2,048 GPUs x about 57 days) | FP8 mixed |
+| Llama 3.1 405B | 405B dense | 15.6T | About $3.8 \times 10^{25}$ FLOPs | Up to 16K H100 | About 30.8M H100-hours | BF16 |
+| DeepSeek-V3 | 671B MoE (37B active) | 14.8T | About $3.3 \times 10^{24}$ FLOPs | 2,048 H800 | About 2.8M H800-hours (2,048 GPUs x about 57 days) | FP8 mixed |
 
 The compute column is recomputed in the code below (3.79e+25 and 3.29e+24). The GPU-hours come from the course material.
 
@@ -402,7 +402,7 @@ Llama 3.1: 30.8M GPU-hours on 16,384 GPUs = 78 days if all ran all the time
 tokens per parameter (405B dense, V3 active, V3 total): [ 38.5 400.   22.1]
 ```
 
-**Reading the output.** The two compute values, 3.79e+25 and 3.29e+24 FLOPs, match the table's "about 3.8 x 10^25" and "about 3.3 x 10^24" and the hand calculation. Llama 3.1 405B used 11.5 times the compute of DeepSeek-V3, although DeepSeek-V3 stores more parameters. Had every one of DeepSeek-V3's 671B parameters been active, it would have cost 18.1 times more. Dividing the compute by the GPU-hours gives 342 and 326 TFLOP/s (trillion operations per second) of useful work per GPU, the same order for both runs. 2.8M GPU-hours on 2,048 GPUs is 57 days, matching the table. Llama 3.1's 30.8M hours on 16,384 GPUs would be 78 days if every GPU ran the whole time. If the compute printed with N = 671e9 for DeepSeek-V3, you used total instead of active parameters.
+**Reading the output.** The two compute values, $3.79 \times 10^{25}$ and $3.29 \times 10^{24}$ FLOPs, match the table's "about $3.8 \times 10^{25}$" and "about $3.3 \times 10^{24}$" and the hand calculation. Llama 3.1 405B used 11.5 times the compute of DeepSeek-V3, although DeepSeek-V3 stores more parameters. Had every one of DeepSeek-V3's 671B parameters been active, it would have cost 18.1 times more. Dividing the compute by the GPU-hours gives 342 and 326 TFLOP/s (trillion operations per second) of useful work per GPU, the same order for both runs. 2.8M GPU-hours on 2,048 GPUs is 57 days, matching the table. Llama 3.1's 30.8M hours on 16,384 GPUs would be 78 days if every GPU ran the whole time. If the compute printed with N = 671e9 for DeepSeek-V3, you used total instead of active parameters.
 
 **Line by line.**
 
@@ -470,19 +470,19 @@ Move the answer length and watch the exact-match curve turn from a straight clim
 **What each control does.**
 
 - **answer length** sets how many tokens must all be right for exact match, from 1 to 30.
-- **y axis** shows the scores on a linear scale (0 to 1) or a log scale (1e-10 to 1).
+- **y axis** shows the scores on a linear scale (0 to 1) or a log scale ($10^{-10}$ to 1).
 
-The per-token accuracy is the code's formula, 0.50 + 0.48 x (log10(params) - 8) / 4, over the same nine model sizes. The lab does not simulate the 100-question test set.
+The per-token accuracy is the code's formula, $0.50 + 0.48 \times (\log_{10}(\text{params}) - 8) / 4$, over the same nine model sizes. The lab does not simulate the 100-question test set.
 
 **Try it yourself.**
 
 1. Leave the default, 10 tokens. The readout says exact match rises by 0.0019 at the first step and 0.3955 at the last, and per-token accuracy by at least 0.057 per step, the three numbers the code printed. The table's exact-match column matches the code's, from 0.0010 to 0.8171.
 2. Set the answer length to 1. The two curves lie on top of each other, and exact match rises by 0.0573 at the first step and 0.0627 at the last. With one token there is nothing to multiply, so there is no cliff.
-3. Set the answer length to 20. The first step rises by 0.0000 and the last by 0.4899; the 3e10 model scores only 0.0108. The "ability" now seems to appear even later. Switch the y axis to log: both curves are smooth rises, with no jump anywhere. The metric made the cliff, not the model.
+3. Set the answer length to 20. The first step rises by 0.0000 and the last by 0.4899; the $3 \times 10^{10}$ model scores only 0.0108. The "ability" now seems to appear even later. Switch the y axis to log: both curves are smooth rises, with no jump anywhere. The metric made the cliff, not the model.
 
 ## Common mistakes
 
-- **Using total parameters in C = 6ND for an MoE model.** The total is the number on the model card, so it feels right. Use active parameters: for DeepSeek-V3, total gives 5.96e+25 FLOPs, 18.1 times the real 3.29e+24.
+- **Using total parameters in $C = 6ND$ for an MoE model.** The total is the number on the model card, so it feels right. Use active parameters: for DeepSeek-V3, total gives $5.96 \times 10^{25}$ FLOPs, 18.1 times the real $3.29 \times 10^{24}$.
 - **Reading a sharp jump in an exact-match chart as a new ability.** The chart looks unambiguous. Check a smooth metric such as per-token accuracy or log-likelihood first; in the mirage demo, the same model family shows a steady climb.
 - **Expecting a base model to answer like a chat assistant.** It came from a famous lab and is large, so it should be clever. A base model continues text; "What is the capital of France?" can return more quiz questions. Use the instruct model, or prompt the base model with a pattern it can complete.
 - **Training the judge classifier on a sample from only some sources.** Labelling is the expensive step, so it is tempting to label whatever is at hand. The demo kept only 76.4% of a good domain it had never seen. Sample across every source.
@@ -493,7 +493,7 @@ The per-token accuracy is the code's formula, 0.50 + 0.48 x (log10(params) - 8) 
 <details>
 <summary><strong>Q1 (Easy).</strong> A dense 70B model is trained on 2T tokens. Estimate its training compute.</summary>
 
-C = 6 x 70 x 10^9 x 2 x 10^12 = 840 x 10^21 = 8.4 x 10^23 FLOPs. Six times parameters times tokens: 6 x 70 = 420, then 420 x 2 = 840.
+$C = 6 \times 70 \times 10^9 \times 2 \times 10^{12} = 840 \times 10^{21} = 8.4 \times 10^{23}$ FLOPs. Six times parameters times tokens: $6 \times 70 = 420$, then $420 \times 2 = 840$.
 
 </details>
 
@@ -514,14 +514,14 @@ Running a large model over trillions of tokens costs too much. Llama 2 labelled 
 <details>
 <summary><strong>Q4 (Medium).</strong> A model's per-token accuracy on 5-token answers goes from 0.6 to 0.8 to 0.95 across three sizes. What exact-match scores would you expect, and what would a chart of them suggest?</summary>
 
-0.6^5 = 0.078, 0.8^5 = 0.328, 0.95^5 = 0.774. Exact match climbs much faster in the last step than per-token accuracy does, so the chart suggests a sudden ability. The underlying skill improved steadily; the multiplication of chances creates the curve.
+$0.6^5 = 0.078$, $0.8^5 = 0.328$, $0.95^5 = 0.774$. Exact match climbs much faster in the last step than per-token accuracy does, so the chart suggests a sudden ability. The underlying skill improved steadily; the multiplication of chances creates the curve.
 
 </details>
 
 <details>
 <summary><strong>Q5 (Stretch).</strong> Qwen3 reports 36T tokens in total, with 30T+ in stage 1 and about 5T in stage 2. What does that leave for stage 3, and why should you be careful with the answer?</summary>
 
-36 - 30 - 5 = 1T at most, if the figures were exact. But "30T+" and "about 5T" are rounded, so the remainder is only an upper bound. The report states stage 3 as "hundreds of billions" of tokens, which fits under 1T. Use stated numbers only, and do not report a derived figure as if the source gave it.
+$36 - 30 - 5 = 1$T at most, if the figures were exact. But "30T+" and "about 5T" are rounded, so the remainder is only an upper bound. The report states stage 3 as "hundreds of billions" of tokens, which fits under 1T. Use stated numbers only, and do not report a derived figure as if the source gave it.
 
 </details>
 
@@ -543,7 +543,7 @@ Sources marked as opened were read on 2026-11-08; the rest are from the course m
 
 - [ ] I can fill in the recipe checklist for a model from its technical report, and say what a dash means.
 - [ ] I can describe Llama 3's three stages and Qwen3's three stages with their token counts and context lengths.
-- [ ] I can compute C = 6ND with active parameters and turn GPU-hours into days on a given cluster.
+- [ ] I can compute $C = 6ND$ with active parameters and turn GPU-hours into days on a given cluster.
 - [ ] I can show with numbers how an exact-match metric makes a smooth improvement look emergent.
 - [ ] I can tell a base model from an instruct model by its name and by its behaviour.
 
@@ -551,4 +551,4 @@ Sources marked as opened were read on 2026-11-08; the rest are from the course m
 
 - Next: [Session 2 questions](/docs/bits/llm-for-gen-ai/session-2/questions).
 - Related: [Pre-training data](/docs/bits/llm-for-gen-ai/session-2/pre-training-data), for filtering, de-duplication and annealing in detail.
-- Also: [Scaling laws](/docs/bits/llm-for-gen-ai/session-2/scaling-laws), for where C = 6ND and tokens per parameter come from.
+- Also: [Scaling laws](/docs/bits/llm-for-gen-ai/session-2/scaling-laws), for where $C = 6ND$ and tokens per parameter come from.

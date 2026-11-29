@@ -83,13 +83,13 @@ The corpus, after pre-tokenizing into words and counting: ("hug", 10), ("pug", 5
 
 1. **Start vocabulary.** The unique characters: b, g, h, n, p, s, u. That is 7 symbols.
 2. **Count pairs, weighted by word frequency.**
-   - (u, g): hug 10 + pug 5 + hugs 5 = 20.
-   - (p, u): pug 5 + pun 12 = 17.
-   - (u, n): pun 12 + bun 4 = 16.
-   - (h, u): hug 10 + hugs 5 = 15.
-3. **Merge the winner.** (u, g) wins with 20. Add "ug". Vocabulary: b, g, h, n, p, s, u, ug. The words are now h ug (10), p ug (5), p u n (12), b u n (4), h ug s (5).
-4. **Recount.** (u, n) = 12 + 4 = 16. (h, ug) = 10 + 5 = 15. (p, u) now occurs only in "pun", because "pug" has become p ug: 12. Merge (u, n) into "un".
-5. **Recount.** (h, ug) = 15 beats (p, un) = 12. Merge (h, ug) into "hug".
+   - $(u, g)$: hug 10 + pug 5 + hugs 5 $= 20$.
+   - $(p, u)$: pug 5 + pun 12 $= 17$.
+   - $(u, n)$: pun 12 + bun 4 $= 16$.
+   - $(h, u)$: hug 10 + hugs 5 $= 15$.
+3. **Merge the winner.** $(u, g)$ wins with $20$. Add "ug". Vocabulary: b, g, h, n, p, s, u, ug. The words are now h ug (10), p ug (5), p u n (12), b u n (4), h ug s (5).
+4. **Recount.** $(u, n) = 12 + 4 = 16$. $(h, ug) = 10 + 5 = 15$. $(p, u)$ now occurs only in "pun", because "pug" has become p ug: $12$. Merge $(u, n)$ into "un".
+5. **Recount.** $(h, ug) = 15$ beats $(p, un) = 12$. Merge $(h, ug)$ into "hug".
 6. **Result.** 10 symbols: b, g, h, n, p, s, u, ug, un, hug. The words are hug (10), p ug (5), p un (12), b un (4), hug s (5).
 
 In words: at each step, the pair that occurs most often across the corpus, counting each word as many times as it appears, becomes a new token, and the counts are recomputed on the updated words before the next choice.
@@ -238,7 +238,7 @@ These are the steps in byte-pair encoding. The worked example earlier in this ch
 4. **Merge the most frequent pair** into a new token.
 5. **Repeat**, and keep repeating.
 
-To merge, look at which combinations occur the most. The pair "u" and "g" occurs 10 times in "hug", 5 times in "pug" and 5 times in "hugs": together 20 times. The same exercise is done for every pair of two characters: ("p", "u") gives pug 5 + pun 12 = 17; ("u", "n") gives pun 12 + bun 4 = 16; ("h", "u") gives hug 10 + hugs 5 = 15. "ug" occurs the most, at 20, so the vocabulary is extended with this two-character token.
+To merge, look at which combinations occur the most. The pair "u" and "g" occurs 10 times in "hug", 5 times in "pug" and 5 times in "hugs": together 20 times. The same exercise is done for every pair of two characters: $(\text{p}, \text{u})$ gives pug 5 + pun 12 $= 17$; $(\text{u}, \text{n})$ gives pun 12 + bun 4 $= 16$; $(\text{h}, \text{u})$ gives hug 10 + hugs 5 $= 15$. "ug" occurs the most, at 20, so the vocabulary is extended with this two-character token.
 
 | Iteration | Current vocabulary | Tokenization of words |
 | --- | --- | --- |
@@ -721,7 +721,7 @@ The learner runs once, at training time, on the corpus and produces the vocabula
 <details>
 <summary><strong>Q3 (Medium).</strong> Change the corpus to ("hug", 10), ("pug", 5), ("pun", 20), ("bun", 4), ("hugs", 5). Which pair is merged first, and which second?</summary>
 
-Count: (u, g) = 10 + 5 + 5 = 20; (p, u) = 5 + 20 = 25; (u, n) = 20 + 4 = 24; (h, u) = 10 + 5 = 15. (p, u) wins with 25 and becomes "pu". Now "pug" is pu g and "pun" is pu n. Recount: (u, g) = hug 10 + hugs 5 = 15; (pu, n) = 20; (pu, g) = 5; (u, n) = bun 4; (h, u) = 15. (pu, n) wins with 20 and becomes "pun". In words: raising one word's count changed the first merge, and the recount then built on it.
+Count: $(u, g) = 10 + 5 + 5 = 20$; $(p, u) = 5 + 20 = 25$; $(u, n) = 20 + 4 = 24$; $(h, u) = 10 + 5 = 15$. $(p, u)$ wins with $25$ and becomes "pu". Now "pug" is pu g and "pun" is pu n. Recount: $(u, g) = $ hug 10 + hugs 5 $= 15$; $(pu, n) = 20$; $(pu, g) = 5$; $(u, n) = $ bun 4; $(h, u) = 15$. $(pu, n)$ wins with $20$ and becomes "pun". In words: raising one word's count changed the first merge, and the recount then built on it.
 
 </details>
 

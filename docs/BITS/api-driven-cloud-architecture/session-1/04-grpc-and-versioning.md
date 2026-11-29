@@ -69,6 +69,20 @@ The course deck covers this material, and the class had not reached it. The note
   - The server stub sends it back over the network to the client stub.
 - **Client node**: finally the client stub receives the response, unpacks it and delivers it to the client node.
 
+```mermaid
+sequenceDiagram
+    participant CN as Client node
+    participant CS as Client stub
+    participant SS as Server stub
+    participant SN as Server node
+    CN->>CS: "Procedure call, for example Add(2, 3)"
+    CS->>SS: "Packed request message over the network"
+    SS->>SN: "Unpacked call"
+    SN-->>SS: "Result"
+    SS-->>CS: "Packed reply over the network"
+    CS-->>CN: "Unpacked response, caller resumes"
+```
+
 ## gRPC
 
 - gRPC was initially created by Google in 2015.
@@ -92,6 +106,16 @@ The course deck covers this material, and the class had not reached it. The note
   - the classes and methods that create and parse the messages defined in the proto file;
   - client and server stubs that can be used to call the methods defined in the file.
 - With a gRPC proto file you define the API in a language- and platform-neutral way, then generate code for several programming languages.
+
+```mermaid
+flowchart LR
+    P["calculator.proto<br/>(the contract)"] --> C["protoc compiler"]
+    C --> M["Message classes<br/>create and parse messages"]
+    C --> CS["Client stub"]
+    C --> SS["Server stub"]
+    CS --> L1["Client in Python, Ruby, Java ..."]
+    SS --> L2["Server in C++, Go, Python ..."]
+```
 
 ### The calculator proto file
 
@@ -129,7 +153,7 @@ message MultiplyResponse {
 - `MultiplyRequest` has two doubles (decimal numbers). `MultiplyResponse` has one double.
 
 :::note Correction
-The calculator proto in the deck writes the type as `int` and names the last message `MultipleResponse`. Protocol buffers have no plain `int` type: use `int32` or `int64`. The response type must also match the name used in the service, so it is `MultiplyResponse`. The block above is the corrected version.
+The calculator proto in the course material writes the type as `int` and names the last message `MultipleResponse`. Protocol buffers have no plain `int` type: use `int32` or `int64`. The response type must also match the name used in the service, so it is `MultiplyResponse`. The block above is the corrected version.
 :::
 
 ### gRPC demo
@@ -161,6 +185,14 @@ The calculator proto in the deck writes the type as `int` and names the last mes
 | Code generation | gRPC has native support for 10 or more languages. GraphQL uses GraphQL Code Generator (third party). REST uses Swagger (third party). |
 | Payload data structure | GraphQL: JSON. REST: JSON and XML. gRPC: Protocol Buffers. |
 
+```mermaid
+flowchart TD
+    Q["What does the API need?"] --> W{"Open to browsers<br/>and the public web?"}
+    W -->|"Yes, with request caching"| R["REST"]
+    W -->|"Yes, client picks the data it fetches"| G["GraphQL"]
+    W -->|"No, calls between internal services"| P["gRPC"]
+```
+
 ## API versioning
 
 - **API versioning** is the practice of managing changes to an API and making sure the changes do not disrupt clients.
@@ -182,6 +214,15 @@ The calculator proto in the deck writes the type as `int` and names the last mes
   - changing the name of a resource;
   - removing one or more resources, removing or changing properties or methods of a resource, or any other change to API functionality;
   - adding a new required field to client HTTP requests.
+- This list comes from a HubSpot article on API versioning.
+
+```mermaid
+flowchart TD
+    A["Change to the API"] --> B{"Can existing clients<br/>fail because of it?"}
+    B -->|"Yes: format, type, name, removal,<br/>new required field"| C["Breaking change:<br/>new major version, X goes up"]
+    B -->|"No, new feature"| D["Minor version, Y goes up"]
+    B -->|"No, bug fix only"| E["Patch version, Z goes up"]
+```
 
 ### Semantic versioning
 
@@ -189,7 +230,7 @@ The calculator proto in the deck writes the type as `int` and names the last mes
 - A normal version number must take the form **X.Y.Z**, where X, Y and Z are non-negative integers and must not contain leading zeroes.
 - X is the **major** version, Y is the **minor** version and Z is the **patch** version. Each element must increase numerically.
 - Examples: `1.9.0` and `2.11.1`.
-- **A real example**: the Google Maps JavaScript API. The deck lists the current version as 3.63.10a, dated 13 January 2026.
+- **A real example**: the Google Maps JavaScript API. The course material lists the current version as 3.63.10a, dated 13 January 2026.
   - 3.63 is the major and minor version series.
   - 10 is the patch version within that series.
   - Letters such as a, d and b are sub-patch identifiers for minor updates and bug-fix builds.
@@ -307,7 +348,7 @@ Divide(1, 2) -> {'error': 'unimplemented Divide'}
 
 ### Comparing semantic versions
 
-The deck says each part of X.Y.Z must be a non-negative integer with no leading zeroes. This function enforces that rule and classifies each upgrade of the movies API.
+Each part of X.Y.Z must be a non-negative integer with no leading zeroes. This function enforces that rule and classifies each upgrade of the movies API.
 
 ```python
 def parse(text):
@@ -367,10 +408,10 @@ rejected: 1.x.0 is not X.Y.Z
 - **Line by line**
   - `p == "0" or not p.startswith("0")` allows a lone zero but forbids leading zeroes such as `01`.
   - `b <= a` compares two tuples part by part, left to right, which is exactly the semantic version order.
-  - The final loop prints the version-in-the-URI pattern from the deck.
+  - The final loop prints the version-in-the-URI pattern from the course material.
 
 :::note Added for this site
-Google Maps 3.63.10a has a letter after the patch number, so it is not strict X.Y.Z. The `parse` function above rejects it on purpose. The deck treats the letter as a sub-patch identifier outside the X.Y.Z rule.
+Google Maps 3.63.10a has a letter after the patch number, so it is not strict X.Y.Z. The `parse` function above rejects it on purpose. The letter is treated as a sub-patch identifier outside the X.Y.Z rule.
 :::
 
 ## Common mistakes

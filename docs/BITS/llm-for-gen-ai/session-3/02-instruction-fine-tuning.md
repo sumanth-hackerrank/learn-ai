@@ -68,13 +68,13 @@ An instruction record has two or three parts. The instruction says the task. The
 One tiny training step by hand, with a character-level model, to see what "learn to answer" scores.
 
 1. Take the pair ("2+2", "4"). Write the prompt as `Q:2+2` then a new line then `A:`. That prompt is 8 characters: `Q`, `:`, `2`, `+`, `2`, a new line, `A`, `:`.
-2. The answer is `4` followed by a full stop, 2 characters. The whole training sequence is 8 + 2 = 10 tokens.
+2. The answer is `4` followed by a full stop, 2 characters. The whole training sequence is $8 + 2 = 10$ tokens.
 3. Mark the 8 prompt tokens as "ignore" and keep the 2 answer tokens as targets. The loss is the average over those 2 tokens only, not over 10.
 4. Why mask? The model should learn to produce answers, not to produce questions. If the 8 prompt tokens were scored, a model that gets good at writing "Q:" lines would look good for the wrong reason.
 
 Then the dataset growth arithmetic for a hybrid pipeline.
 
-5. Self-Instruct starts from 175 seed tasks and ends with 52,000 examples after filtering. 52,000 / 175 = 297.1, so each seed task fed about 297 final examples.
+5. Self-Instruct starts from 175 seed tasks and ends with 52,000 examples after filtering. $52\,000 / 175 = 297.1$, so each seed task fed about 297 final examples.
 6. Alpaca's 52K examples came from one stronger model, text-davinci-003, with no human authoring of the records themselves.
 
 In words: the loss counts only the answer, and the dataset can be grown about three hundred times from a small hand-made seed.

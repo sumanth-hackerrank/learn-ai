@@ -82,7 +82,7 @@ tags: [bits, api]
   - You can run end-to-end data science and machine learning projects with the relevant APIs and tools. Different APIs serve different jobs: one set for NLP, another for computer vision, another for speech recognition.
   - You can build generative AI assistants such as chatbots, and select a suitable language model.
 - **Reading material**: there is no textbook. There are reference books and a couple of web resources in the handout.
-  - Each session's slides end with resources, and the slides also show where their content was taken from.
+  - Each session's course material ends with resources and shows where its content was taken from.
 
 ## Module structure
 
@@ -95,6 +95,18 @@ tags: [bits, api]
 | 4 | AI and cognitive services: Part A basic APIs for AI applications, Part B language models, Part C cloud native application deployment |
 | 5 | IoT and data analytics |
 
+```mermaid
+flowchart LR
+    M0["Module 0<br/>Python (self-study)"] --> M1["Module 1<br/>API basics"]
+    M1 --> M2["Module 2<br/>Cloud native application"]
+    M2 --> M3["Module 3<br/>Data science and ML"]
+    M3 --> M4["Module 4<br/>AI and cognitive services"]
+    M4 --> M5["Module 5<br/>IoT and data analytics"]
+    M4 --- PA["Part A: basic APIs for AI"]
+    M4 --- PB["Part B: language models"]
+    M4 --- PC["Part C: cloud native deployment"]
+```
+
 - **Module 4 has three parts**: basic APIs for AI applications, then language models, then cloud native application deployment.
 - **Module 5** closes the course with IoT and data analytics.
 
@@ -103,10 +115,10 @@ tags: [bits, api]
 | Session | Coverage |
 | --- | --- |
 | CS01 | API basics (OpenAPI, REST, gRPC, GraphQL) |
-| CS02 | API basics and cloud native application |
-| CS03 | Cloud native application |
-| CS04 | Introduction to data science and machine learning, and their lifecycles |
-| CS05 | API-driven cloud native data pipeline |
+| CS02 | API basics and cloud native application ([chapters](/docs/bits/api-driven-cloud-architecture/session-2/modern-application-requirements)) |
+| CS03 | Cloud native application ([chapters](/docs/bits/api-driven-cloud-architecture/session-3/microservices-in-depth)) |
+| CS04 | Introduction to data science and machine learning, and their lifecycles ([chapters](/docs/bits/api-driven-cloud-architecture/session-4/big-data-and-the-five-vs)) |
+| CS05 | API-driven cloud native data pipeline ([chapters](/docs/bits/api-driven-cloud-architecture/session-5/dataops-in-depth): [DataOps in depth](/docs/bits/api-driven-cloud-architecture/session-5/dataops-in-depth), [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration), [CI/CD for data pipelines](/docs/bits/api-driven-cloud-architecture/session-5/ci-cd-for-data-pipelines), [project walkthrough](/docs/bits/api-driven-cloud-architecture/session-5/pipeline-project-and-questions)) |
 | CS06 | API-driven ML pipelines |
 | CS07 | Tools review, case study |
 | CS08 | Basic APIs for AI applications: NLP, computer vision, speech recognition |
@@ -125,7 +137,7 @@ tags: [bits, api]
 - **Sessions 10 and 11** are on RAG models.
 
 :::note Correction
-The spoken overview put data science and machine learning at session 3 and said the pipeline work comes "from the fourth session". The course slides are the reference: CS03 is still cloud native application, CS04 introduces data science and machine learning, and CS05 is the API-driven data pipeline. The spoken overview also said sessions 10 and 11 are "AI and cognitive services"; in the slides they are the RAG sessions, and containers and Kubernetes belong to CS12. Use the table above.
+Data science and machine learning start at CS04, not session 3, and the pipeline work starts at CS05, not "from the fourth session". CS03 is still cloud native application, CS04 introduces data science and machine learning, and CS05 is the API-driven data pipeline. Sessions 10 and 11 are the RAG sessions, not "AI and cognitive services", and containers and Kubernetes belong to CS12. Use the table above.
 :::
 
 **A reader would ask: does the course cover LangGraph or LangSmith, or are they part of the LangChain framework?**
@@ -151,7 +163,7 @@ The spoken overview put data science and machine learning at session 3 and said 
 - **What the labs teach in words**: an API-based data pipeline (ingestion, pre-processing), a machine learning pipeline (development, training, deployment, monitoring), NLP tasks (pre-processing, speech processing, language translation, text summarisation, text generation), a generative AI assistant built with the RAG approach, and IoT and data analytics.
 
 :::note Correction
-The spoken description mentioned "three to four webinars" in one place and "four to five lab sessions" in another. The slides list five labs (Lab 1 to Lab 5). Amazon Bedrock was named aloud but is not in the slide tool list. Plan for five labs.
+Figures such as "three to four webinars" and "four to five lab sessions" vary between descriptions of the course. The course material lists five labs (Lab 1 to Lab 5). Amazon Bedrock is sometimes mentioned but is not in the tool list. Plan for five labs.
 :::
 
 ## Assignments and quiz
@@ -187,14 +199,14 @@ The spoken description mentioned "three to four webinars" in one place and "four
 - **Total**: 35 plus 30 plus 35 is 100.
 
 :::note Correction
-The spoken description once placed the quiz and the first assignment under "EC two". The slides place the quiz and both assignments in EC-1 (5% plus 15% plus 15% is 35%), the mid-term in EC-2 (30%) and the end semester exam in EC-3 (35%). The marks agree everywhere else: 35, 30, 35; 15 and 15 for the assignments; 5 for the quiz; 2 hours closed book and 2.5 hours open book. The slide split, 15 for the first assignment and 15 for the second (10 plus 5 situated), is the same as the spoken split of 25 group, 5 situated and 5 quiz.
+The quiz and both assignments belong to EC-1 (5% plus 15% plus 15% is 35%), not EC-2. The mid-term is EC-2 (30%) and the end semester exam is EC-3 (35%). The marks are 35, 30, 35; 15 and 15 for the assignments; 5 for the quiz; 2 hours closed book and 2.5 hours open book. The split of 15 for the first assignment and 15 for the second (10 plus 5 situated) is the same as 25 group, 5 situated and 5 quiz.
 :::
 
 ## Course logistics
 
 - All the sessions are conducted on MS Teams, online.
 - EC-1 components (the assignments) are administered on the Taxila portal.
-- All the course material (handout, slides and so on) is uploaded on MS Teams.
+- All the course material (handout, presentations and so on) is uploaded on MS Teams.
 - Announcements are made on the Taxila portal for:
   - when assignments are administered;
   - rescheduling or cancellation of a class, if any;
@@ -203,7 +215,7 @@ The spoken description once placed the quiz and the first assignment under "EC t
 - **Email**: write to the instructor with the course code or course name in the subject line. The address is in the course handout.
 
 :::note Correction
-The slides give the course number as CC ZG506 / SE ZG506, with 5 units. This page's description carries a different code (S1-26_AIMLCZG549). The two were not reconciled here, so check the code against your own handout.
+The course material gives the course number as CC ZG506 / SE ZG506, with 5 units. This page's description carries a different code (S1-26_AIMLCZG549). The two were not reconciled here, so check the code against your own handout.
 :::
 
 ## Common mistakes

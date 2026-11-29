@@ -114,6 +114,15 @@ import Infographic from '@site/src/components/Infographic';
   - in an event-driven system, go for the asynchronous approach;
   - in a direct request-response system, go for the synchronous approach.
 
+```mermaid
+flowchart TD
+    Q["How do the parts of the system talk?"]
+    Q -->|"Direct request and response"| S["Synchronous API<br/>REST, gRPC, GraphQL<br/>caller waits (blocking)"]
+    Q -->|"Event driven"| A["Asynchronous API<br/>message broker<br/>caller carries on (non-blocking)"]
+    S --> S2["Next call starts after the previous one finishes"]
+    A --> A2["Several operations start and finish concurrently"]
+```
+
 ## Synchronous APIs
 
 - **The picture**: the client communicates with an order service, and the order service in turn communicates with two other services, a consumer service and a restaurant service.
@@ -126,6 +135,20 @@ import Infographic from '@site/src/components/Infographic';
   - the order service needs information about the customer, so it calls the consumer service with a `GET`, written `GET /consumer/ID`;
   - the order service also calls the restaurant service, again with a `GET`, because it is retrieving information;
   - the order service then processes the information and returns the response to the client.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant O as Order Service
+    participant U as Consumer Service
+    participant R as Restaurant Service
+    C->>O: POST /orders
+    O->>U: GET /consumers/id
+    U-->>O: consumer details
+    O->>R: GET /restaurant/id
+    R-->>O: restaurant details
+    O-->>C: order response
+```
 - **The important point**: a service may have to wait for its downstream API calls to return before it completes its own response.
   - Downstream means the consumer service and the restaurant service that the order service calls.
   - The order service has to wait for those calls to return before completing its own response.
@@ -156,6 +179,22 @@ import Infographic from '@site/src/components/Infographic';
   - the order service consumes that request and sends messages to the consumer service and the restaurant service, one arrow each;
   - those two services process the messages, and after processing, replies go through a response channel;
   - there are separate request and reply channels, whereas in the synchronous picture there is a single request and response.
+
+```mermaid
+flowchart LR
+    C["Client"] -->|"create order"| Q1["Order request channel"]
+    Q1 --> O["Order Service"]
+    O -->|"message"| Q2["Consumer request channel"]
+    O -->|"message"| Q3["Restaurant request channel"]
+    Q2 --> U["Consumer Service"]
+    Q3 --> R["Restaurant Service"]
+    U -->|"reply"| P2["Consumer reply channel"]
+    R -->|"reply"| P3["Restaurant reply channel"]
+    P2 --> O
+    P3 --> O
+    O -->|"reply"| P1["Client reply channel"]
+    P1 --> C
+```
 - **Online shopping**: any e-commerce site, Amazon or Flipkart, may receive 10,000 orders in a very short span of time.
   - A queue holds the incoming work.
   - The processing services consume the messages at some manageable rate.
@@ -233,7 +272,7 @@ The broker is software, but that software runs on servers, and in Apache Kafka i
   - API versioning and semantic versioning;
   - examples of APIs: the Google Maps API, Rapid API, a conference API and others.
 - **API**: the acronym for Application Programming Interface.
-- **Definitions on the slides**:
+- **Definitions in the course material**:
   - an API is a contract between a service and its clients;
   - it is a set of rules and protocols for building and interacting with software applications, and the application is exposed as a set of APIs (the API-first approach);
   - APIs let different software systems communicate, allowing data exchange and functional integration without the end user needing to understand the underlying code.
@@ -314,7 +353,7 @@ This saving exists because the three calls do not depend on each other. If the r
 
 ### One request and one response over a local server
 
-The class described a client sending a GET with an account ID and getting JSON back. This demo starts a tiny server on a free local port and makes that request, then asks for an account that does not exist to show how an error is represented.
+Picture a client sending a GET with an account ID and getting JSON back. This demo starts a tiny server on a free local port and makes that request, then asks for an account that does not exist to show how an error is represented.
 
 ```python
 import json

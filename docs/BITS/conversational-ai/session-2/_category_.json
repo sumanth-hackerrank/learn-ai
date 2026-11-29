@@ -3,6 +3,6 @@
   "position": 2,
   "link": {
     "type": "generated-index",
-    "description": "Transformers, generation and limits, prompting, structured outputs and design"
+    "description": "Tokenization and context windows, transformer architecture, generation, training and limits, and prompting techniques up to the prompt structure framework"
   }
 }

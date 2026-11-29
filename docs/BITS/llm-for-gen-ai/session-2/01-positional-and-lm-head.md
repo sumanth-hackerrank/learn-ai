@@ -19,7 +19,7 @@ import BitsLmHeadLab from '@site/src/components/viz/BitsLmHeadLab';
 
 - You know how token IDs become rows of an embedding table and how a position vector is added ([Token embeddings and positional encoding](/docs/bits/llm-for-gen-ai/session-1/embeddings)).
 - You know that a language model predicts the next token from the tokens before it ([Introduction to LLMs and Generative AI](/docs/bits/llm-for-gen-ai/session-1/intro-to-llms)).
-- You can multiply a `1 x d` row by a `d x V` matrix and know that the result is `1 x V`.
+- You can multiply a $1 \times d$ row by a $d \times V$ matrix and know that the result is $1 \times V$.
 
 Reading time: about 30 minutes. After this chapter you can:
 
@@ -31,15 +31,15 @@ Reading time: about 30 minutes. After this chapter you can:
 
 ## In 30 seconds
 
-At the end of the transformer, every token has a hidden vector of `d` numbers. To predict the next token, the model must produce one number per word in the vocabulary, tens of thousands of them. Think of a quiz show: the model holds up its final card and compares it with every drawer in the card catalogue it used at the start. The closer the match, the higher the score. Softmax turns the scores into percentages, and the best one is the next word. The number of tokens that fit in the quiz at once is the context length.
+At the end of the transformer, every token has a hidden vector of $d$ numbers. To predict the next token, the model must produce one number per word in the vocabulary, tens of thousands of them. Think of a quiz show: the model holds up its final card and compares it with every drawer in the card catalogue it used at the start. The closer the match, the higher the score. Softmax turns the scores into percentages, and the best one is the next word. The number of tokens that fit in the quiz at once is the context length.
 
 ## Words you will meet
 
 | Term | Plain meaning | Tiny example |
 | --- | --- | --- |
-| Hidden state | The vector a token has at the output of a transformer layer, size `1 x d` | `h = [1.0, 0.5, 0.0]` |
-| LM head | The unembedding layer plus softmax, placed on top of the final layer | turns `h` into probabilities |
-| Unembedding matrix | The `d x \|V\|` matrix that maps a hidden state to one score per token | `E` transposed |
+| Hidden state | The vector a token has at the output of a transformer layer, size $1 \times d$ | $h = [1.0, 0.5, 0.0]$ |
+| LM head | The unembedding layer plus softmax, placed on top of the final layer | turns $h$ into probabilities |
+| Unembedding matrix | The $d \times \lvert V \rvert$ matrix that maps a hidden state to one score per token | $E$ transposed |
 | Logits | Raw scores, one per vocabulary token, the input to softmax | `[0.25, 1.71, 1.18, ...]` |
 | Softmax | Turns scores into positive numbers that sum to 1 | dog gets 0.478 |
 | Greedy decoding | Pick the token with the highest probability | dog |
@@ -55,20 +55,20 @@ At the end of the transformer, every token has a hidden vector of `d` numbers. T
 
 ## The idea in plain words
 
-After many transformer layers, each position holds a hidden vector of `d` numbers. The model is a language model, so it needs a probability for every token in the vocabulary. A vector of `d` numbers is far too small for that, because the vocabulary has tens of thousands of tokens.
+After many transformer layers, each position holds a hidden vector of $d$ numbers. The model is a language model, so it needs a probability for every token in the vocabulary. A vector of $d$ numbers is far too small for that, because the vocabulary has tens of thousands of tokens.
 
-The fix is a projection: multiply the hidden vector by a `d x V` matrix and get `V` scores. That matrix is the embedding table turned on its side. A token whose embedding row points the same way as the hidden vector gets a high score. Softmax then turns the scores into probabilities that sum to 1.
+The fix is a projection: multiply the hidden vector by a $d \times V$ matrix and get $V$ scores. That matrix is the embedding table turned on its side. A token whose embedding row points the same way as the hidden vector gets a high score. Softmax then turns the scores into probabilities that sum to 1.
 
 ## Worked example, step by step
 
-We reuse the 6-token, `d = 3` table from the embeddings chapter, and a final hidden state `h = [1.0, 0.5, 0.0]`.
+We reuse the 6-token, $d = 3$ table from the embeddings chapter, and a final hidden state $h = \begin{bmatrix} 1.0 & 0.5 & 0.0 \end{bmatrix}$.
 
-1. **Shapes.** `h` is `1 x 3`. The unembedding matrix is `E^T`, which is `3 x 6`. The product is `1 x 6`: one score per token.
-2. **Score for dog.** `1.0 x 0.92 + 0.5 x 1.58 + 0 x 1.30 = 1.71`.
-3. **Score for brown.** `1.0 x 0.34 + 0.5 x (-0.18) + 0 = 0.25`.
+1. **Shapes.** $h$ is $1 \times 3$. The unembedding matrix is $E^T$, which is $3 \times 6$. The product is $1 \times 6$: one score per token.
+2. **Score for dog.** $1.0 \times 0.92 + 0.5 \times 1.58 + 0 \times 1.30 = 1.71$.
+3. **Score for brown.** $1.0 \times 0.34 + 0.5 \times (-0.18) + 0 = 0.25$.
 4. **All six scores.** brown 0.25, dog 1.71, fox 1.18, jumps 0.085, lazy -0.995, over -3.23.
-5. **Exponentiate.** `e^0.25 = 1.284`, `e^1.71 = 5.529`, `e^1.18 = 3.254`, `e^0.085 = 1.089`, `e^-0.995 = 0.370`, `e^-3.23 = 0.040`. They add up to 11.565.
-6. **Divide by the sum.** Dog gets `5.529 / 11.565 = 0.478`. Over gets `0.040 / 11.565 = 0.003`.
+5. **Exponentiate.** $e^{0.25} = 1.284$, $e^{1.71} = 5.529$, $e^{1.18} = 3.254$, $e^{0.085} = 1.089$, $e^{-0.995} = 0.370$, $e^{-3.23} = 0.040$. They add up to 11.565.
+6. **Divide by the sum.** Dog gets $5.529 / 11.565 = 0.478$. Over gets $0.040 / 11.565 = 0.003$.
 7. **Pick.** Greedy decoding takes the largest probability, dog.
 
 In words: each score is a dot product of the final vector with one row of the table, and softmax turns the six scores into six probabilities that sum to 1.
@@ -109,7 +109,7 @@ Today the more popular scheme is the rotary position embedding, RoPE, and it is 
 
 Now to the language-modelling head, which is nothing but the unembedding layer plus a softmax layer.
 
-Start from the output of a transformer block. A transformer block holds stacks of layers. We give it the input, and at every layer each input is transformed into a hidden state. The token embeddings of the tokens `w1` to `wn` go through `L` layers of the transformer block, and then we get a final layer. Each position in that final layer is the hidden representation of that token.
+Start from the output of a transformer block. A transformer block holds stacks of layers. We give it the input, and at every layer each input is transformed into a hidden state. The token embeddings of the tokens $w_1$ to $w_n$ go through $L$ layers of the transformer block, and then we get a final layer. Each position in that final layer is the hidden representation of that token.
 
 What are we interested in for the language-modelling task? For predicting one token, we pick up the last token of the last layer, and on top of it we add the language-modelling head. Then this transformer-based architecture becomes a language model.
 
@@ -125,31 +125,33 @@ A reader would ask: is unembedding the same as decoding? No. Unembedding is the 
 
 How can we get this probability distribution? If the head has to output a probability distribution over all the tokens in the vocabulary, it needs a softmax layer. The final layer of the head is the softmax layer, which gives the probability distribution over all the words in the vocabulary.
 
-What is the size of this output? We predict one token out of the whole vocabulary, so the output is `1 x |V|`, where `|V|` is the vocabulary size: one row, with a column for every word in the vocabulary.
+What is the size of this output? We predict one token out of the whole vocabulary, so the output is $1 \times \lvert V \rvert$, where $\lvert V \rvert$ is the vocabulary size: one row, with a column for every word in the vocabulary.
 
-What is the input to the softmax layer? It is called the **logit**, the standard classification term. Softmax does not change any dimension. If the output of the softmax layer must be `1 x |V|`, then the input to the softmax must also have size `1 x |V|`. So the logit we need is `1 x |V|`.
+What is the input to the softmax layer? It is called the **logit**, the standard classification term. Softmax does not change any dimension. If the output of the softmax layer must be $1 \times \lvert V \rvert$, then the input to the softmax must also have size $1 \times \lvert V \rvert$. So the logit we need is $1 \times \lvert V \rvert$.
 
-## From `1 x d` to `1 x V`: the unembedding matrix
+## From $1 \times d$ to $1 \times V$: the unembedding matrix
 
-Now look at the output of a transformer layer. Every token at that layer has size `1 x d`. Why `1 x d`? If you have studied the transformer you can relate to this. If not, the dimensions come back in the third module. `d` is the embedding dimension, which can also be called the model dimension. Every token is represented with `d` numbers.
+Now look at the output of a transformer layer. Every token at that layer has size $1 \times d$. Why $1 \times d$? If you have studied the transformer you can relate to this. If not, the dimensions come back in the third module. $d$ is the embedding dimension, which can also be called the model dimension. Every token is represented with $d$ numbers.
 
-That means the hidden transformer layers only change the hidden representation of every token and keep its size. If the input token has size `1 x d`, which is the model dimension or embedding dimension, then the hidden representation at the end of the final layer is also `1 x d`. But the logits we need are `1 x V`, where `V` is the vocabulary size, which is very large. The embedding dimension differs from model to model: Llama has 4096, GPT-2 has 768. So we need a projection matrix.
+That means the hidden transformer layers only change the hidden representation of every token and keep its size. If the input token has size $1 \times d$, which is the model dimension or embedding dimension, then the hidden representation at the end of the final layer is also $1 \times d$. But the logits we need are $1 \times V$, where $V$ is the vocabulary size, which is very large. The embedding dimension differs from model to model: Llama has 4096, GPT-2 has 768. So we need a projection matrix.
 
-We generate the logits by multiplying the hidden representation of the final layer, for one token only (the `N`-th token), by the embedding matrix, or rather the **unembedding matrix**. That gives the logits. The logits go through the softmax, and we get the final prediction. These are the only two equations in the unembedding layer:
+We generate the logits by multiplying the hidden representation of the final layer, for one token only (the $N$-th token), by the embedding matrix, or rather the **unembedding matrix**. That gives the logits. The logits go through the softmax, and we get the final prediction. These are the only two equations in the unembedding layer:
 
-`u = h E^T`, then `y = softmax(u)`
+$$
+u = h E^T, \qquad y = \mathrm{softmax}(u)
+$$
 
-In words: the logits `u` (shape `1 x |V|`) hold one score per vocabulary token, each score being the dot product of the final vector with that token's row; softmax turns the scores into probabilities `y` that are positive and add up to 1.
+In words: the logits $u$ (shape $1 \times \lvert V \rvert$) hold one score per vocabulary token, each score being the dot product of the final vector with that token's row; softmax turns the scores into probabilities $y$ that are positive and add up to 1.
 
-The naming varies from model to model, but this is the popular form. We need a projection matrix, and this is a dimension-matching question from linear algebra. The input is `1 x d`, and the output must be `1 x V`. By the rule of matrix multiplication, the matrix must be `d x V`. Multiplying `1 x d` by `d x V` gives `1 x V` in the final layer.
+The naming varies from model to model, but this is the popular form. We need a projection matrix, and this is a dimension-matching question from linear algebra. The input is $1 \times d$, and the output must be $1 \times V$. By the rule of matrix multiplication, the matrix must be $d \times V$. Multiplying $1 \times d$ by $d \times V$ gives $1 \times V$ in the final layer.
 
 So essentially this is another matrix of learnable parameters. But the practice is not to increase the number of learnable parameters. Instead, we take the transpose of the embedding matrix.
 
 ## Reusing the embedding matrix: weight tying
 
-In the embedding layer, the embedding matrix converts token IDs into token embeddings. The same matrix can be reused in the unembedding layer. Its job there is to convert an embedding into logits, and then logits into probabilities, hence the name unembedding layer. For that purpose we use `E^T`.
+In the embedding layer, the embedding matrix converts token IDs into token embeddings. The same matrix can be reused in the unembedding layer. Its job there is to convert an embedding into logits, and then logits into probabilities, hence the name unembedding layer. For that purpose we use $E^T$.
 
-This is an up-projection: the `d`-dimensional input is projected to a `V`-dimensional output. We cannot simply scale up, because we need some rule for the scale-up. Here there is no rule: we multiply by a matrix and learn that matrix during training. But rather than having a separate matrix, we reuse the embedding matrix of the input layer, take its transpose and use it here.
+This is an up-projection: the $d$-dimensional input is projected to a $V$-dimensional output. We cannot simply scale up, because we need some rule for the scale-up. Here there is no rule: we multiply by a matrix and learn that matrix during training. But rather than having a separate matrix, we reuse the embedding matrix of the input layer, take its transpose and use it here.
 
 The other advantage of using the same matrix is that we do not want a token's representation to change between the input and the output. Say one token appears at the input. We want the same learned representation for that token whether it is in the input embedding layer or in the output embedding layer.
 
@@ -163,7 +165,7 @@ With weight tying, the embedding table and the head are one matrix, not two. Whe
 
 The diagram of the head shows inference only: just the last position, because we are predicting the next token. In training, the language-modelling head is generally applied at every position, so that next-token prediction can happen in parallel. This is like the way the attention values are calculated in parallel: the same thing can happen in parallel during training. What a single-position diagram shows is the inference case.
 
-For an example of size, the Llama 3 8B model has `d = 4096`. `d` is the embedding dimension, which can also be called the model dimension. The vocabulary of the Llama 3 8B model has about 128,000 tokens (exactly 128,256), so the table has 128,256 x 4,096 = 525,336,576 parameters. Only about 525 million parameters sit in this embedding and unembedding matrix. With tying, that is one matrix, counted once. The code below prints the number.
+For an example of size, the Llama 3 8B model has $d = 4096$. $d$ is the embedding dimension, which can also be called the model dimension. The vocabulary of the Llama 3 8B model has about 128,000 tokens (exactly 128,256), so the table has $128{,}256 \times 4{,}096 = 525{,}336{,}576$ parameters. Only about 525 million parameters sit in this embedding and unembedding matrix. With tying, that is one matrix, counted once. The code below prints the number.
 
 That is all about the language-modelling head. A reader would ask two follow-up questions.
 
@@ -175,13 +177,13 @@ That is all about the language-modelling head. A reader would ask two follow-up 
 
 Going back to the basics: what is language modelling? We predict the probability of the next token. Take a sentence such as "language modelling head: unembedding layer". During training, we perform next-token prediction. Language is the first input word. The model predicts the next token, modelling. In the next step we already have "language modelling", and head is predicted. Then "language modelling head" is the input, and the colon is predicted. This continues: when we process the next token, all the previous tokens have already been processed.
 
-Imagine this going into the transformer, a decoder stack of `L` layers. The first token representation is language, the second is modelling. The sequence is unrolled, and at every position you can imagine the same head doing the same thing. At each step we need only the next token, because a token is predicted and then appended.
+Imagine this going into the transformer, a decoder stack of $L$ layers. The first token representation is language, the second is modelling. The sequence is unrolled, and at every position you can imagine the same head doing the same thing. At each step we need only the next token, because a token is predicted and then appended.
 
 During inference, when the first token, language, is processed, modelling is the predicted token and it goes back in as input. Then head is predicted and goes in as input. Then the colon is predicted. Then unembedding is predicted, and it goes in as the next token, and layer is predicted. This is what happens during inference. The diagram shows only the last position because that is the position we are interested in, and you can imagine it happening token by token.
 
 During training, we use something called **teacher forcing**. We already have the next token with us, so the connection that feeds the predicted token back is not required. Teacher forcing is covered again with the transformer, but it is worth reviewing what teacher forcing means in training and in testing. That also answers why we need only the last token for inference: at every position, we only predict the next token.
 
-The input is a sequence of `N` tokens, with positions from 1 to `N`. This is a decoder-only architecture. It is not like an RNN, because every position predicts the next token, and in training those predictions happen in parallel.
+The input is a sequence of $N$ tokens, with positions from 1 to $N$. This is a decoder-only architecture. It is not like an RNN, because every position predicts the next token, and in training those predictions happen in parallel.
 
 ## Context length
 
@@ -199,22 +201,22 @@ The course slides add the following points.
 
 ### What the softmax probabilities are used for
 
-The softmax probabilities `y` have two uses:
+The softmax probabilities $y$ have two uses:
 
 - to assign a probability to a given text, by multiplying the probability of each actual next token (the chain rule);
-- to generate text, by choosing a token from `y`. Greedy decoding takes the highest probability; sampling draws from `y`.
+- to generate text, by choosing a token from $y$. Greedy decoding takes the highest probability; sampling draws from $y$.
 
 ### Training and inference shapes
 
-During training the head produces logits at all `n` positions in parallel, which is `n` predictions with a shape of `n x |V|`. During inference only the last position matters, giving one row of `|V|` scores.
+During training the head produces logits at all $n$ positions in parallel, which is $n$ predictions with a shape of $n \times \lvert V \rvert$. During inference only the last position matters, giving one row of $\lvert V \rvert$ scores.
 
 ### The size of the head
 
-The head has `d x |V|` parameters. A bigger vocabulary means a bigger head: a 256,000-token vocabulary with the same `d` would need 1,048,576,000. Without tying, the embedding table and the head are two separate matrices of 525,336,576 each, 1,050,673,152 in total for Llama 3 8B's sizes.
+The head has $d \times \lvert V \rvert$ parameters. A bigger vocabulary means a bigger head: a 256,000-token vocabulary with the same $d$ would need 1,048,576,000. Without tying, the embedding table and the head are two separate matrices of 525,336,576 each, 1,050,673,152 in total for Llama 3 8B's sizes.
 
 ### Budgeting the context
 
-Because these models are autoregressive, the current context grows as new tokens are generated: each new token is appended and becomes input for the next step. So the prompt and the answer share one budget. With an 8,192-token context and a 7,000-token prompt, at most 8,192 - 7,000 = 1,192 tokens are left for the answer. Read the context length from the model card for the exact model version you use, since versions of the same family differ.
+Because these models are autoregressive, the current context grows as new tokens are generated: each new token is appended and becomes input for the next step. So the prompt and the answer share one budget. With an 8,192-token context and a 7,000-token prompt, at most $8{,}192 - 7{,}000 = 1{,}192$ tokens are left for the answer. Read the context length from the model card for the exact model version you use, since versions of the same family differ.
 
 :::note Added for this site
 The learned position table of a model has one row per position, so a table with 8 rows has no row for position 8. This is one concrete reason a model has a maximum context length. The last code block shows it with a tiny model.
@@ -292,8 +294,8 @@ bigger vocab 256,000:    1,048,576,000
 
 **Line by line.**
 
-- `h_last @ E.T` is the unembedding: a dot product of the final vector with every row of `E` at once.
-- `self.unembed.weight = self.embed.weight` is weight tying. `nn.Linear(d, V)` stores its weight as `V x d`, the same shape as the embedding table, so the same tensor fits both.
+- `h_last @ E.T` is the unembedding: a dot product of the final vector with every row of $E$ at once.
+- `self.unembed.weight = self.embed.weight` is weight tying. `nn.Linear(d, V)` stores its weight as $V \times d$, the same shape as the embedding table, so the same tensor fits both.
 - `sum(p.numel() for p in m.parameters())` counts each shared tensor once, because `parameters()` removes duplicates.
 
 Finally, a greedy next-token loop on a tiny one-block transformer with a context length of 8, before and after 200 training steps on one repeated sentence.
@@ -370,7 +372,7 @@ parameters: 2496
 9 tokens into a model with context 8: IndexError
 ```
 
-**Reading the output.** The untrained model repeats "the" forever. That is not chance. With tied weights, the block's residual connection passes the input row almost unchanged to the head, and the row closest to a token's own row is itself, so the largest logit is the input token. Loss starts at 13.644, far above `ln 9 = 2.197` for a uniform guess, because random rows of size 16 give large dot products. After 200 steps the loss is 0.029 and the model recites the sentence.
+**Reading the output.** The untrained model repeats "the" forever. That is not chance. With tied weights, the block's residual connection passes the input row almost unchanged to the head, and the row closest to a token's own row is itself, so the largest logit is the input token. Loss starts at 13.644, far above $\ln 9 = 2.197$ for a uniform guess, because random rows of size 16 give large dot products. After 200 steps the loss is 0.029 and the model recites the sentence.
 
 The surprise is the first trained line. From the prompt "the", the model continues with "lazy dog", not "quick brown fox". In the sentence, "the" is followed once by "quick" and once by "lazy". A one-token context cannot tell them apart, and greedy decoding commits to one. Given "fox", the context is unambiguous and the model continues correctly, then wraps round through the end-of-text token. The last line is the context-length limit: the position table has 8 rows, so a 9th position fails.
 
@@ -384,21 +386,21 @@ The surprise is the first trained line. From the prompt "the", the model continu
 
 ## Try it in the lab
 
-Move the hidden-state sliders and watch the probability bars shift, because every logit is the dot product of `h` with one fixed row of the table.
+Move the hidden-state sliders and watch the probability bars shift, because every logit is the dot product of $h$ with one fixed row of the table.
 
 <BitsLmHeadLab />
 
 **What each control does.**
 
-- **h dim 1, h dim 2, h dim 3** set the three numbers of the final hidden state `h`, each from -2.0 to 2.0.
+- **h dim 1, h dim 2, h dim 3** set the three numbers of the final hidden state $h$, each from -2.0 to 2.0.
 - **temperature** divides every logit before softmax, from 0.2 to 3.0. It is an addition for this site; the chapter's code uses 1.0.
-- **head weights** switches the parameter count between a head tied to `E` and a separate matrix.
+- **head weights** switches the parameter count between a head tied to $E$ and a separate matrix.
 
 **Try it yourself.**
 
-1. Leave the defaults, `h = [1.0, 0.5, 0.0]`, temperature 1.0, tied. The logits are 0.250 for brown and 1.710 for dog, and dog gets 0.478, the numbers printed by the head code block. The footer shows 18 parameters; switch to a separate matrix and it shows 36, as in the `tie=False` line.
+1. Leave the defaults, $h = [1.0, 0.5, 0.0]$, temperature 1.0, tied. The logits are 0.250 for brown and 1.710 for dog, and dog gets 0.478, the numbers printed by the head code block. The footer shows 18 parameters; switch to a separate matrix and it shows 36, as in the `tie=False` line.
 2. Set temperature to 0.5. Dog rises to 0.693 and over drops to 0.000; at 2.0, dog falls to 0.329 and over rises to 0.028. The ranking never changes, because dividing all logits by the same positive number keeps their order, so greedy decoding still picks dog. Only sampling is affected.
-3. Set `h` to `[-1.0, 0.0, 0.0]`. Over becomes the most likely token with 0.738. Its row starts with -2.84, the most negative first value in the table, so with a negative first dimension its dot product is the largest (2.84). The head simply rewards rows that point the same way as `h`.
+3. Set $h$ to $[-1.0, 0.0, 0.0]$. Over becomes the most likely token with 0.738. Its row starts with -2.84, the most negative first value in the table, so with a negative first dimension its dot product is the largest (2.84). The head simply rewards rows that point the same way as $h$.
 
 ## Common mistakes
 
@@ -410,9 +412,9 @@ Move the hidden-state sliders and watch the probability bars shift, because ever
 ## Practice questions
 
 <details>
-<summary><strong>Q1 (Easy).</strong> The final hidden state has shape 1 x 4096 and the vocabulary has 128,256 tokens. What are the shapes of the unembedding matrix and the logits?</summary>
+<summary><strong>Q1 (Easy).</strong> The final hidden state has shape $1 \times 4096$ and the vocabulary has 128,256 tokens. What are the shapes of the unembedding matrix and the logits?</summary>
 
-The matrix must turn `1 x 4096` into `1 x 128,256`, so by the rule of matrix multiplication it is `4096 x 128,256`. The logits are `1 x 128,256`, and softmax keeps that shape.
+The matrix must turn $1 \times 4096$ into $1 \times 128{,}256$, so by the rule of matrix multiplication it is $4096 \times 128{,}256$. The logits are $1 \times 128{,}256$, and softmax keeps that shape.
 
 </details>
 
@@ -424,23 +426,23 @@ The position was added at the input, and the hidden state that reaches the head 
 </details>
 
 <details>
-<summary><strong>Q3 (Medium).</strong> Using the toy table, compute the logit for fox when `h = [1.0, 0.5, 0.0]`.</summary>
+<summary><strong>Q3 (Medium).</strong> Using the toy table, compute the logit for fox when $h = [1.0, 0.5, 0.0]$.</summary>
 
-Fox is row 2, `[1.28, -0.20, -0.16]`. The score is `1.0 x 1.28 + 0.5 x (-0.20) + 0 x (-0.16) = 1.28 - 0.10 = 1.18`. This is the third value printed by the head code.
+Fox is row 2, $[1.28, -0.20, -0.16]$. The score is $1.0 \times 1.28 + 0.5 \times (-0.20) + 0 \times (-0.16) = 1.28 - 0.10 = 1.18$. This is the third value printed by the head code.
 
 </details>
 
 <details>
-<summary><strong>Q4 (Medium).</strong> A model has d = 2048 and a vocabulary of 50,000 tokens. How many parameters are in its embedding table and its head, tied and untied?</summary>
+<summary><strong>Q4 (Medium).</strong> A model has $d = 2048$ and a vocabulary of 50,000 tokens. How many parameters are in its embedding table and its head, tied and untied?</summary>
 
-One matrix is 50,000 x 2048 = 102,400,000 parameters. Tied, the table and the head share it, so the total is 102,400,000. Untied, there are two such matrices, 204,800,000 in total.
+One matrix is $50{,}000 \times 2048 = 102{,}400{,}000$ parameters. Tied, the table and the head share it, so the total is 102,400,000. Untied, there are two such matrices, 204,800,000 in total.
 
 </details>
 
 <details>
 <summary><strong>Q5 (Stretch).</strong> The trained tiny model continues "the" with "lazy dog". Give two changes that would make it continue with "quick brown fox", and say which one is a decoding change.</summary>
 
-First, give it more context: the prompt "jumps over the" or simply "`<|endoftext|>` the" makes the next word unambiguous, because only one continuation follows that context in the training text. Second, change the decoding: sampling from `y` instead of taking the argmax would sometimes pick "quick", since both continuations appear once in the data. The second is a decoding change; the model is untouched. The model alone cannot do better from "the", because the training data really is ambiguous after that single token.
+First, give it more context: the prompt "jumps over the" or simply "`<|endoftext|>` the" makes the next word unambiguous, because only one continuation follows that context in the training text. Second, change the decoding: sampling from $y$ instead of taking the argmax would sometimes pick "quick", since both continuations appear once in the data. The second is a decoding change; the model is untouched. The model alone cannot do better from "the", because the training data really is ambiguous after that single token.
 
 </details>
 
@@ -456,7 +458,7 @@ These are listed in the course material for this module. They were not re-opened
 
 - [ ] I can recap language modelling, tokenization, token embeddings and the three positional schemes in a few sentences.
 - [ ] I can compute logits and probabilities from a final hidden state and count head parameters with and without tying.
-- [ ] I can explain why the unembedding matrix is `d x V` and why it is the transpose of the embedding matrix.
+- [ ] I can explain why the unembedding matrix is $d \times V$ and why it is the transpose of the embedding matrix.
 - [ ] I can say why inference uses the last position while training uses every position, and what teacher forcing is.
 - [ ] I can budget a prompt and an answer against a model's context length.
 

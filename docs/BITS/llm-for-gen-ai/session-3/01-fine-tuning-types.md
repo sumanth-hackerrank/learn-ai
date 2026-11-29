@@ -66,16 +66,16 @@ A base model has one skill: given some tokens, it predicts the next token. If th
 
 Take a toy next-token model that looks at the last three tokens. Train it on five web-like lines. Two of them contain "what is the capital of france ?", and in both the next token is "what", because the line goes on with another question.
 
-1. Count what follows "of france ?" in the base corpus: "what" twice, nothing else. P(what) = 2 / 2 = 1.0.
+1. Count what follows "of france ?" in the base corpus: "what" twice, nothing else. $P(\text{what}) = 2 / 2 = 1.0$.
 2. Fine-tune on three solved pairs ("what is the capital of france ? the capital of france is paris ." and two like it), repeated 20 times each, so 60 sequences. Each of the three questions is followed by "the", so "of france ?" is followed by "the" 20 times.
-3. Counts after "of france ?" are now "what" 2 and "the" 20, 22 in all. P(the) = 20 / 22 = 0.909 and P(what) = 2 / 22 = 0.091.
+3. Counts after "of france ?" are now "what" 2 and "the" 20, 22 in all. $P(\text{the}) = 20 / 22 = 0.909$ and $P(\text{what}) = 2 / 22 = 0.091$.
 
 In words: the base model is not wrong by its own objective, because a question was usually followed by another question in its data. Fine-tuning does not add knowledge of France; it changes which continuation is most likely.
 
 Now count parameters by hand for a small GPT-2 style model with 4 layers and a width of 128.
 
-4. LoRA (a method that adds two thin matrices to a layer) on the attention input matrix, which maps 128 numbers to 3 x 128 = 384, with rank r = 4: the thin matrices hold 128 x 4 = 512 and 4 x 384 = 1,536 numbers, 2,048 per layer.
-5. Four layers: 4 x 2,048 = 8,192 new trainable numbers. Chapter 4 explains why this works.
+4. LoRA (a method that adds two thin matrices to a layer) on the attention input matrix, which maps 128 numbers to $3 \times 128 = 384$, with rank $r = 4$: the thin matrices hold $128 \times 4 = 512$ and $4 \times 384 = 1\,536$ numbers, 2,048 per layer.
+5. Four layers: $4 \times 2\,048 = 8\,192$ new trainable numbers. Chapter 4 explains why this works.
 6. The final layer norm has a weight and a bias of 128 numbers each, 256 in all.
 
 In words: full fine-tuning changes all 937,728 weights; the two small alternatives change 8,192 or 256.
@@ -474,9 +474,9 @@ The 20 examples are sent on every call because nothing persists in the weights. 
 </details>
 
 <details>
-<summary><strong>Q4 (Stretch).</strong> In the toy model, after fine-tuning, P(the) is 0.909. What would it be if the three solved pairs were repeated only twice each?</summary>
+<summary><strong>Q4 (Stretch).</strong> In the toy model, after fine-tuning, $P(\text{the})$ is 0.909. What would it be if the three solved pairs were repeated only twice each?</summary>
 
-Counting by hand: "the" follows "of france ?" in only one of the three pairs per repeat, so 2 times. "what" still follows 2 times. P(the) = 2 / 4 = 0.5. Fewer fine-tuning examples leave the base behaviour as likely as the new one, which is why the amount of instruction data matters.
+Counting by hand: "the" follows "of france ?" in only one of the three pairs per repeat, so 2 times. "what" still follows 2 times. $P(\text{the}) = 2 / 4 = 0.5$. Fewer fine-tuning examples leave the base behaviour as likely as the new one, which is why the amount of instruction data matters.
 
 </details>
 

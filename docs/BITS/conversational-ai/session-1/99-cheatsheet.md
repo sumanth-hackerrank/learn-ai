@@ -1,16 +1,16 @@
 ---
 id: bits-conv-s1-cheatsheet
-title: "Session 1 cheatsheet: chatbots to agents, tools, protocols and tokens"
+title: "Session 1 cheatsheet: chatbots to agents, tools and protocols"
 sidebar_label: "Cheatsheet"
 sidebar_position: 99
 slug: /bits/conversational-ai/session-1/cheatsheet
-description: "Full revision sheet for session 1: the three levels, six components, seven-stage agent lifecycle, tool calling, MCP and A2A, production targets, BPE and token costs."
+description: "Full revision sheet for session 1: the three levels, six components, seven-stage agent lifecycle, tool calling, MCP and A2A, production targets and guardrails."
 tags: [bits, cheatsheet]
 ---
 
-**In one line.** Conversational AI grows from keyword bots (Level 1) through LLM assistants (Level 2) to agents (Level 3) where the model plans; an agent needs tools, memory, safety and standards, and every token it uses costs money, time and window space.
+**In one line.** Conversational AI grows from keyword bots (Level 1) through LLM assistants (Level 2) to agents (Level 3) where the model plans; an agent needs tools, memory, safety and standards.
 
-The mid-term (L1 to L8) is closed book. The end-semester (L1 to L16) is open book. This sheet follows the six chapters in order, then gathers formulas, comparisons, traps, questions and code.
+The mid-term (L1 to L8) is closed book. The end-semester (L1 to L16) is open book. This sheet follows the five chapters in order, then gathers formulas, comparisons, traps, questions and code.
 
 ## The session on one page
 
@@ -20,9 +20,7 @@ A["1 Levels 1 to 3<br/>who writes the plan"] --> B["2 Six components<br/>and LLM
 B --> C["3 Agent lifecycle<br/>seven stages, ReAct loop"]
 C --> D["4 Weather agent<br/>tool schema, registry"]
 D --> E["5 Protocols and production<br/>MCP, A2A, latency, guardrails"]
-E --> F["6 Tokens and windows<br/>BPE, cost, context"]
 B -.->|"limit to fix"| D
-F -.->|"every token costs"| E
 ```
 
 ## Chapter 1: What is conversational AI
@@ -597,175 +595,12 @@ K -->|"complex reasoning"| R["Under 30 s"]
 
 - Slide-only: observability tools, caching 90%, \$0.02 to \$0.10, safety layers; banner "working in development is not enough". MCP and A2A are covered in Module 4.
 
-## Chapter 6: Tokenization and context windows
-
-### Key terms (chapter 6)
-
-| Term | Meaning in one line | Remember with |
-| --- | --- | --- |
-| Token | Unit an LLM processes (character, subword, word) | `ug`, `hug` |
-| Vocabulary | Unique tokens a model knows | 7 base, 10 after 3 merges |
-| Corpus | Documents used for training, with repeats | `hug` appears 10 times |
-| BPE | Merge most frequent adjacent pair | `u` + `g` becomes `ug` |
-| Token ID | Number per token in the vocabulary | `un` is 9 in the toy |
-| Static embedding | One fixed vector per token | Row of 4 numbers for `g` |
-| Context window | Tokens seen at once, hidden included | 128K, 200K, 1M |
-| Unknown token | Placeholder for unseen symbol | `[UNK]` for `m` |
-| Input and output tokens | Priced differently | GPT-4o \$2.50 and \$10 per 1M |
-
-### The three layers of an LLM
-
-- Layer 1 tokenization; layer 2 stack of (decoder-only) transformers, 12, 36, 72 or 96 deep; layer 3 language-modelling head that predicts the next token.
-- Flow: tokenize, static embeddings, stack makes contextual embeddings, head predicts next token.
-- Correction: layer count differs per model; GPT-5 figure of 96 unchecked, so 12 to 96 is only a range.
-
-### What tokenization is
-
-- Breaking text into subword units; NLTK used one token per word; units are character, word, subword (most popular).
-- BPE (GPT), SentencePiece (multilingual: Telugu, Tamil, Kannada, English), WordPiece (BERT). Every model has its own algorithm.
-
-| Text (GPT-4, cl100k) | Tokens | Count |
-| --- | --- | --- |
-| Hello World | Hello, World | 2 |
-| artificial intelligence | artificial, intelligence | 2 (not always) |
-| GPT-4 | G, PT, -, 4 | 4 |
-| Book a flight to NYC | Book, a, flight, to, NYC | 5 |
-
-### Why tokenization matters
-
-- Cost (output dearer than input), context limit counted in tokens (200K tokens about 150K words), latency (more tokens, slower), quality (domain terms).
-- Key insight: every token costs money, latency and context space.
-
-### Tokenizer demo: the same text across models
-
-- "Artificial Intelligence." is 4 tokens on GPT-3.5 and GPT-4 Turbo (space belongs to the token, full stop is its own); 3 on Qwen 2.5 ("Art", "ificial", "Intelligence") and Microsoft Phi.
-- IDs differ across models even where splits look alike: each has its own vocabulary and algorithm.
-
-### Byte-pair encoding: why it sits in the middle
-
-- Goldilocks zone: character level gives long sequences with little meaning; word level gives a huge vocabulary that fails on unknown words.
-- Toy corpus (Hugging Face course): hug 10, pug 5, pun 12, bun 4, hugs 5; base vocabulary b, g, h, n, p, s, u = 7.
-- Algorithm: count adjacent pairs, merge the most frequent, repeat to the target size; affixes and whole words emerge. Training starts from the normalised, pre-tokenized corpus.
-
-#### Steps 1 to 4
-
-- Step 1 counts weighted by frequency: `ug` 20 (10 + 5 + 5), `pu` 17, `un` 16, `hu` 15, `bu` 4, `gs` 5. Highest is `ug`.
-- Step 2: merge `u`+`g`; vocabulary 8; corpus (h, ug) 10, (p, ug) 5, (p, u, n) 12, (b, u, n) 4, (h, ug, s) 5.
-- Step 3: `un` 16 beats `h`+`ug` 15; merge `u`+`n`; vocabulary 9.
-- Step 4: merge `h`+`ug` to `hug`; vocabulary 10; corpus (hug) 10, (p, ug) 5, (p, un) 12, (b, un) 4, (hug, s) 5. Rules in order: (u,g), (u,n), (h,ug).
-- New words: split into characters, apply rules in learned order. bug = `b`, `ug`; mug = UNK, `ug`; thug = UNK, `hug`; unhug = `un`, `hug`; hug stays one token.
-- Correction: vocabulary is fixed after training; byte-level BPE (GPT) starts from 256 bytes so nothing is unknown. GPT vocabulary about 50,000, so thousands of merges.
-
-### From token to number: IDs and static embeddings
-
-- Token IDs fetch static embeddings from the embedding matrix: shape vocabulary size by dimension (10 by 4 toy; 50,000 by 4,096 in practice; small BERT 768).
-- One-hot (1 by 10) times matrix (10 by 4) gives the row (1 by 4). Word2Vec (skip-gram, CBOW) and GloVe give the static vectors.
-- Then add positional embedding, pass to a BERT-like model for contextual embeddings. Static means fixed.
-
-```mermaid
-flowchart LR
-A["Token"] --> B["Token ID"]
-B --> C["One-hot 1 by 10"]
-C -->|"times matrix 10 by 4"| D["Static embedding 1 by 4"]
-D --> E["+ positional embedding"]
-E --> F["Transformer: contextual"]
-```
-
-### The context window
-
-- What the model sees at one time, in tokens: user text, system tokens, hidden tokens, chat template, re-sent history; the output also needs room.
-- Lost in the middle (Liu et al.): models miss mid-context facts; revisited with RAG in sessions 6 and 7.
-
-#### The three snapshots
-
-| Year | Windows |
-| --- | --- |
-| Early | GPT-3.5 (2022) 4K; GPT-4 (2023) 8K and 32K; Claude 2.1 200K |
-| 2024 | GPT-4 Turbo 128K (about 96K words); Claude 3.5 Sonnet 200K (about 150K); Gemini 1.5 Pro 1M (about 750K); emerging 2M+ (about 1.5M) |
-| 2025 | GPT-5 400K; Claude Sonnet 4 1M (beta); GPT-4.1 and Gemini 2.5 Pro 1M; Llama 4 Scout 10M |
-| 2026 | Small models 128K to 256K; Claude Opus 5.5 and Sonnet 5 1M; GPT-6.1 and Gemini 3.1 Pro about 1M to 1.05M; Llama 4 Scout 10M still largest |
-
-- Challenge: lost in the middle (fix: RAG, memory); advertised is not effective, accuracy drops before the limit (RULER, 2024; fix: RAG, compaction, prompt caching).
-- 2026: flagships plateau near 1M; the race is how well the window is used, cost and latency. Use large windows, RAG, memory and context engineering together. Sources dated October 2026; verify.
-- Correction: the Gemini model with 1M is Gemini 1.5 Pro, "1.4" was a slip.
-
-### Token economics: a worked example
-
-- Prices per 1M (2025): GPT-4o \$2.50 in, \$10 out; GPT-4o mini \$0.15 in, \$0.60 out. Check the current list.
-- Scenario: 10 turns; spoken 5K input and 1K output per turn; slide 5K to 10K input per conversation (system prompt and history re-sent) and 1K output.
-- Slide result: GPT-4o about \$0.02 to \$0.04 per conversation; mini about \$0.001 to \$0.002; 10,000 conversations a day on GPT-4o about \$225 to \$350.
-- Routing and prompt optimisation can cut cost 10 to 20 times (Module 4).
-- Correction: per-turn reading gives \$0.225 per conversation; the slide treats 5K to 10K input as the whole conversation.
-
-### Rule-based chatbots still dominate because of cost
-
-- Bank assistant on a portal is rule-based (lists options, re-KYC fixed answer); AI bots cost; unclear how many instances and conversations.
-- Shopping and enterprise assistants: unclear, observe which models run behind; enterprise customers get LLMs, not the open public.
-- Ollama avoids per-token fees but you carry hardware and operations (added for this site).
-
-### The BPE notebook
-
-- No model needed; GPT family and RoBERTa use BPE. Counts `ug` 20, `un` 16, `hu` 15; merges `ug`, `un`, `hug`; vocabulary 7 to 8, 9, 10.
-- BPE is greedy and frequency-driven, ignores morphology; `un` merges before `hug`.
-- Hugging Face part: vocabulary learned (target 200, notebook reports 149), sample tokens and IDs: "The" 45, "quick" 72, "fox" 70, "e" 10, "a" 6, `b` 7. Not run here; quoted from the notebook.
-
-#### Token IDs and a repeated ID
-
-- IDs follow vocabulary order: special tokens, then characters alphabetical, then merges. Not random.
-- A repeated ID (7 appears twice for `b`) is fine: IDs are per token, not position. Two tokens sharing an ID would be a mistake.
-
-#### Corpus versus vocabulary
-
-- Corpus has repeats (repetition gives context); vocabulary is unique tokens. Toy counts are corpus counts.
-- Next session: transformers, architectures, capabilities, prompting.
-
-### More from the course material
-
-- `tiktoken` demo (text to tokens, counting, cost, model comparison) was described on a slide, code not provided; counting and cost reproduced offline.
-- Open problems: multi-step reasoning (process reward models, tree-of-thought); cross-session memory (MemGPT, Titans); factual accuracy (attribution, RLHF, verification agents); long-horizon agents, 100-step tasks drift (GAIA, SWE-bench); safety at scale (Constitutional AI, RLAIF, interpretability); compute and energy (Mamba, QLoRA, mixture-of-experts).
-- Takeaways: chatbots answer, assistants assist, agents manage workflows; success needs data grounding (RAG, fine-tuning) and autonomy; domain products (SAP Joule, Salesforce Einstein, Dynamics 365 agents, ServiceNow AI Agents, Amazon Q Business).
-
-### Demos 1 to 4 (results)
-
-- Demo 1: base vocabulary size 7; pair counts as above; merges 20, 16, 15; final corpus `hug` 10, `p ug` 5, `p un` 12, `b un` 4, `hug s` 5.
-- Demo 2: `smug` gives `s`, `[UNK]`, `ug`; `hugs` is `hug` + `s`; IDs from 1 so `un` 9, `hug` 10, `unhug` is `[9, 10]`; one-hot for `g` extracts g's row.
-- Demo 3: GPT-4o \$0.0225 at 5K and \$0.035 at 10K, so \$225 to \$350 a day; mini \$0.00135 to \$0.0021 (\$13.50 to \$21 a day); per-turn reading \$0.225; output is 4 times input; mini about 16.7 times cheaper at 10K input. List prices only.
-- Demo 4: 500,000-token document fits only 1M and 10M windows (GPT-5 at 400K does not); with 500 system, 300 user, 200 reply, 4,000 reserved: 247 turns fit 128K, 391 fit 200K (assumed sizes); re-sent history input per turn 800 to 2,800, total billed 800 to 9,000. Fit does not say how well the window is used.
-
 ## Formulas and numbers to remember
-
-```text
-cost = input_tokens / 1,000,000 * price_in + output_tokens / 1,000,000 * price_out
-```
-
-In words: tokens are priced per million, input and output separately.
-
-- Worked example: GPT-4o, 5,000 in and 1,000 out is 0.0125 + 0.01 = \$0.0225; 10 turns is \$0.225.
-
-```text
-embedding row = one-hot (1 by V) times matrix (V by d)
-```
-
-In words: a one-hot product picks one row. Toy: 1 by 10 times 10 by 4 gives 1 by 4.
-
-```text
-fits = prompt_tokens + reserved_output <= window
-```
-
-In words: the answer uses the window too. A 500,000-token document does not fit GPT-5 at 400K.
-
-```text
-words ~ 0.75 * tokens
-```
-
-In words: 128K tokens is about 96K words.
 
 | Item | Number |
 | --- | --- |
 | Latency budgets | chat under 2 s, tool under 5 s, reasoning under 30 s |
 | Demo latency | chat p50 1.10, p95 2.36; tool p50 3.10, p95 6.17, 71% ok, mean 3.39; reasoning p50 15.25, p95 30.82 |
-| BPE toy | `ug` 20, `pu` 17, `un` 16, `hu` 15; vocabulary 7, 8, 9, 10 |
-| Prices per 1M | GPT-4o \$2.50 and \$10; mini \$0.15 and \$0.60 |
 | Prompt caching, support cost | up to 90% lower input; \$0.02 to \$0.10 per conversation |
 | Evaluation | quizzes 10 (best 2 of 3), assignments 20, mid-term 30 closed book L1 to L8, end-semester 40 open book |
 
@@ -785,12 +620,6 @@ In words: 128K tokens is about 96K words.
 | Responses API | Vendor product | Built-in tools | OpenAI, 2025 |
 | LangGraph | Framework | Graph workflows | LangChain |
 | REST, GraphQL | API styles | Baseline | Many |
-
-| Tokenizer | Used by |
-| --- | --- |
-| BPE | GPT, RoBERTa |
-| WordPiece | BERT |
-| SentencePiece | Multilingual models |
 
 | Old mindset | New mindset |
 | --- | --- |
@@ -824,11 +653,6 @@ In words: 128K tokens is about 96K words.
 - "One large model for everything" → route to small models.
 - "Report mean only" → track p50, p95, success.
 - "One safety layer" → input, between steps, output, human.
-- "Count words as tokens" → use the model's tokenizer.
-- "Symbols join the vocabulary at run time" → fixed after training.
-- "Repeated ID is an error" → IDs are per token.
-- "Price only the latest message" → history is re-sent.
-- "Bigger window is better use" → advertised is not effective.
 
 ## Likely questions
 
@@ -902,20 +726,6 @@ No: p95 6.17 s exceeds 5 s and 2 of 7 calls failed (71%).
 
 </details>
 
-<details>
-<summary><strong>Q11.</strong> Why is `ug` first and how is "unhug" split?</summary>
-
-`ug` is 20 against `pu` 17. Rules in order give `un` + `hug`.
-
-</details>
-
-<details>
-<summary><strong>Q12.</strong> Cost of 10 GPT-4o turns at 5K in and 1K out?</summary>
-
-\$0.0225 a turn, \$0.225 in all.
-
-</details>
-
 ## Code patterns
 
 The Level 3 loop with a step limit (chapter 1).
@@ -957,33 +767,6 @@ out = fn(**c["arguments"]) if fn else {"error": "unknown tool"}
 messages.append({"role": "tool", "name": c["name"], "content": json.dumps(out)})
 ```
 
-BPE pair counting and merging (chapter 6).
-
-```python
-def get_pair_counts(word_freqs):
-    counts = defaultdict(int)
-    for word, freq in word_freqs.items():
-        for i in range(len(word) - 1):
-            counts[(word[i], word[i + 1])] += freq
-    return counts
-
-
-def merge_pair(pair, word_freqs):
-    a, b = pair
-    out = {}
-    for word, freq in word_freqs.items():
-        new, i = [], 0
-        while i < len(word):
-            if i < len(word) - 1 and word[i] == a and word[i + 1] == b:
-                new.append(a + b)
-                i += 2
-            else:
-                new.append(word[i])
-                i += 1
-        out[tuple(new)] = freq
-    return out
-```
-
 ## Read more
 
 - [What is conversational AI](/docs/bits/conversational-ai/session-1/what-is-conversational-ai): definition, three levels, bank example.
@@ -991,5 +774,4 @@ def merge_pair(pair, word_freqs):
 - [Agent lifecycle](/docs/bits/conversational-ai/session-1/agent-lifecycle): seven stages, ReAct loop, worked examples.
 - [Weather agent hands-on](/docs/bits/conversational-ai/session-1/weather-agent-hands-on): tool schema, registry, parser.
 - [Protocols and production](/docs/bits/conversational-ai/session-1/protocols-and-production): MCP, A2A, latency, guardrails.
-- [Tokenization and context windows](/docs/bits/conversational-ai/session-1/tokenization-and-context-windows): BPE, windows, costs.
 - [Course map](/docs/bits/conversational-ai/course-map): evaluation scheme and lecture plan.

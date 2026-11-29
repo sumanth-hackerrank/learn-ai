@@ -123,7 +123,7 @@ def generate(messages, tools=None, max_new_tokens=200):
   - token ids: `[3838, 594, 279, 9104, 1075, 304, 34712, 30]`
   - tokens: `['What', "'s", 'Ġthe', 'Ġweather', 'Ġlike', 'Ġin', 'ĠMumbai', '?']`
   - decoded: `What's the weather like in Mumbai?`
-- **Reading it**: the sentence becomes 8 tokens. The `Ġ` marks a leading space. "Mumbai" is a single token here. More on tokens in [tokenization](/docs/bits/conversational-ai/session-1/tokenization-and-context-windows).
+- **Reading it**: the sentence becomes 8 tokens. The `Ġ` marks a leading space. "Mumbai" is a single token here. More on tokens in the session 2 chapter on [tokenization](/docs/bits/conversational-ai/session-2/tokenization-and-context-windows).
 - **`generate`**: it applies the model's chat template (passing the tool schemas when given), runs greedy decoding with `do_sample=False`, and decodes only the newly generated tokens.
 
 ## Stage 1: baseline, an LLM without tools

@@ -49,6 +49,7 @@ import Infographic from '@site/src/components/Infographic';
   - The difference between cloud-enabled, cloud-based and cloud-native applications.
   - The cloud-native ecosystem: microservices, service mesh, serverless computing, DevOps, GitOps.
   - A few things on containers and Kubernetes.
+- **The course outline lists further items** for this block: introducing cloud-native software, examples of cloud-native apps, the CNCF (Cloud Native Computing Foundation) landscape, and a closing case study that analyses a cloud-native application architecture.
 
 ## Modern application requirements: the platforms
 
@@ -78,6 +79,16 @@ import Infographic from '@site/src/components/Infographic';
 - **Latency**: if there is a delay between a request and its response, that is latency.
 - **Buffering**: for a video streaming platform, buffering is a symptom of insufficient delivery performance.
 - **Summary for streaming and OTT**: highly available, low latency, scalable.
+
+```mermaid
+flowchart LR
+  U["Millions of users<br/>open the app together"] --> A["Authentication"]
+  A --> S["Subscriptions"]
+  S --> R["Recommendations"]
+  R --> P["Playback request"]
+  P --> V["Video delivery"]
+  V --> Q["Needs: high availability,<br/>low latency, scalability"]
+```
 
 ### Social media applications
 
@@ -165,49 +176,215 @@ import Infographic from '@site/src/components/Infographic';
 
 ## More from the course material
 
-:::note Where the class discusses these
-The class works through the Flipkart and Hotstar case studies later, after the cloud-native ideas, in [Monolithic and microservices architecture](/docs/bits/api-driven-cloud-architecture/session-2/monolith-and-microservices). The slide facts are kept here for reference.
-:::
-
 ### Case study: Flipkart Big Billion Dollar Day sale
 
 - **Launched** on 6 October 2014 and opened at 8 am.
-- **Offers**: big discounts in 70+ categories, flash sales, a lucky draw.
+- **Offers**: big discounts in 70+ categories, flash sales, promotional offers and a lucky draw.
 - **Sold** large numbers of units of the Nokia Lumia 525 and Samsung Galaxy Tabs at throw-away prices.
 - **Result**: three lakh orders in 6 hours.
-- **Negatives**:
-  - The website crashed due to huge traffic and footfalls.
-  - Products already selected vanished from carts after recovery, or appeared as sold out.
-  - Money was deducted from the account, but the order was not executed.
-  - Big complaints from customers. Reviews were hidden, with no refund and no cancellation of orders.
-- **Question the slide asks**: from an architecture perspective, what could have gone wrong?
-  - See the note below for a reading in terms of the requirements above.
+
+:::note Correction: the opening time
+The course material gives the opening time as 8 am. No other source confirms or contradicts it. The sources do not support midnight, so 8 am is the value used here. Treat the exact hour as unverified outside the course material, and do not rely on it for anything that matters.
+:::
+
+#### Why this case was chosen
+
+- **An ordinary e-commerce application** sees relatively predictable traffic.
+- **A major sale is different**: millions of customers open the same product pages, check availability, add products and proceed to checkout.
+- **All of these operations** generate a huge number of requests to the back-end services.
+- **If the application is not designed for such traffic**, the server, the database and other resources become overloaded.
+- **Many services must work together**: a customer moves from the product catalogue to inventory, from inventory to the order, and from the order to payment. All of these services must remain consistent.
+- **Large-scale events therefore need** capacity planning, performance testing and a resilient architecture.
+
+```mermaid
+flowchart LR
+  C["Product catalogue"] --> I["Inventory"]
+  I --> O["Order"]
+  O --> Pay["Payment"]
+  Pay --> Done["Order confirmed"]
+```
+
+#### Negatives
+
+- The website crashed due to huge traffic and footfalls.
+- Products already selected vanished from carts after recovery, or appeared as sold out.
+- Money was deducted from the account, but the order was not executed.
+- Big complaints from customers. Reviews were hidden, with no refund and no cancellation of orders.
+- **Question to answer**: from an architecture perspective, what could have gone wrong?
+
+#### What went wrong, problem by problem
+
+- **Problem 1, insufficient capacity.**
+  - At one moment the application handles 10,000 concurrent requests. Suddenly 10,000 becomes 100,000 and the server is overloaded.
+  - **Fix**: make the application scalable. Add more application instances and distribute the requests with a load balancer.
+- **Problem 2, database bottlenecks.**
+  - Thousands of customers may buy the same product, so the inventory database must handle simultaneous reads and writes.
+  - If inventory updates are not coordinated, the application shows inconsistent stock: a product already sold out still appears to have stock left.
+  - **Fix**: transactional updates, concurrency control and inventory reservation.
+- **Problem 3, inconsistent shopping cart.**
+  - If cart data is stored only in the memory of one application server and that server fails, the cart disappears.
+  - **Fix**: store the cart so that the user's session survives across multiple application instances.
+- **Problem 4, payment without an order.**
+  - A customer starts a payment and the payment provider processes it, but the order service suddenly becomes unavailable. The customer sees no order.
+  - This is a distributed transaction problem: one business action spans several services and a failure can leave them disagreeing.
+
+```mermaid
+sequenceDiagram
+  participant Cu as Customer
+  participant Pay as Payment provider
+  participant Or as Order service
+  Cu->>Pay: Pay for the cart
+  Pay-->>Cu: Money deducted
+  Pay->>Or: Create the order
+  Or--xPay: Unavailable
+  Cu->>Cu: Sees no order
+```
+
+#### Safeguards
+
+- **Idempotency keys**: an idempotent operation, if repeated, does not produce duplicate effects. A key sent with each payment request lets the system recognise a repeat.
+- **Durable event queues**: events survive a crash and can be processed once the failed service returns.
+- **Compensating transactions**: an action that undoes an earlier step, such as refunding a payment whose order failed.
+- **Worked situation**: if the same payment is requested twice, the customer must not be charged twice.
+- **Main lesson**: scaling alone is not enough. An application also needs reliable coordination between the different services and the database.
+
+```mermaid
+flowchart TD
+  R["Payment request with key K"] --> Q{"Key K already processed?"}
+  Q -- "Yes" --> Same["Return the earlier result<br/>no second charge"]
+  Q -- "No" --> Ch["Charge once and record K"]
+  Ch --> Ev["Publish event to a durable queue"]
+  Ev --> Ord{"Order created?"}
+  Ord -- "Yes" --> OK["Done"]
+  Ord -- "No, retry exhausted" --> Comp["Compensating transaction:<br/>refund the payment"]
+```
 
 :::note Added for this site
 Reading the negatives against this chapter's requirements: the crash points to scalability and availability, the vanished carts and sold-out items to reliability, and the deducted money without an order to consistency between the payment and order parts. This is our reading, not a post-mortem of the real system.
 :::
 
+:::tip What is examined
+Expect scenario questions that describe a failure in a sale or streaming system and ask you to name the cause (capacity, database contention, session loss, distributed transaction) and the matching safeguard.
+:::
+
 ### Case study: Hotstar
 
-- **Question the slide asks**: what steps did the Hotstar cloud architects take to handle 25.3 million concurrent users?
+- **Question to answer**: what steps did the Hotstar cloud architects take to handle 25.3 million concurrent users?
 
 <Infographic src="/img/bits-api/s2-requirements-hotstar-concurrency.png" alt="Line chart of concurrent viewers over two days with peaks of 13.9 million, 16.2 million and 25.3 million, labelled New Zealand batting and India batting" caption="Follow the line up on day two: the peak is 25.3 million." />
 
 - **Reading the figure**: the chart is titled the concurrency pattern. Day one peaks at 13.9 million while New Zealand bats. Day two reaches 16.2 million and then 25.3 million while India bats, and falls sharply afterwards.
 - **What it shows**: demand is spiky and follows events, so the architecture must scale up quickly and scale down afterwards.
 
+#### First guesses a reader might make
+
+- **Predict the traffic and stress test it**, with compute and scaling ready in advance, because a peak season is expected.
+- **Monitor the workload and add nodes**: if a fleet of 100 nodes is running at the peak, spin up another 100 and bring them down once the load falls. The peak here was almost double the earlier level.
+- **At architecture level**: auto scaling and observability (monitoring). Both are correct and are part of the full answer below.
+
+#### The steps they took
+
+- **The architects understood the architectural challenges first**, because many concurrent users arrive in the same period.
+- **CDN (content delivery network)**: content is served from servers located closer to the users, instead of from one central server. It reduces the load on the origin infrastructure, so viewers watch without interruption even with many concurrent users.
+- **Load balancing**: a load balancer redistributes the incoming requests across multiple application instances.
+- **Auto scaling**: during a major sports event more instances are needed, so capacity increases when traffic rises.
+- **Caching**: frequently requested information is kept in a cache, which reduces repeated database operations.
+- **Monitoring**: latency, error rate, CPU utilisation and throughput are watched.
+- **Adaptive bit rate streaming**: a user on a fast connection receives a high-resolution video and another user receives a lower bit rate. Video quality adjusts to each viewer's network connection, which reduces buffering.
+- **All of these were prepared in advance** so that 25 million users could be served. They are general techniques for large-scale streaming.
+
+```mermaid
+flowchart LR
+  V["Viewers"] --> CDN["CDN edge servers<br/>near the viewer"]
+  CDN -- "Cache miss" --> LB["Load balancer"]
+  LB --> A1["App instance 1"]
+  LB --> A2["App instance 2"]
+  LB --> AN["More instances<br/>added by auto scaling"]
+  A1 --> Ca["Cache"]
+  A2 --> Ca
+  AN --> Ca
+  Ca --> DB["Database"]
+  M["Monitoring:<br/>latency, errors, CPU, throughput"] -.-> LB
+```
+
+| Flipkart problem | Hotstar technique that targets the same class of problem |
+| --- | --- |
+| Insufficient capacity | Auto scaling and load balancing |
+| Database bottleneck | Caching |
+| Traffic hitting one origin | CDN |
+| Surprises found only in production | Stress testing and monitoring |
+
+:::note Added for this site
+The comparison table is our summary of the two cases and is not from the course material.
+:::
+
 ### Reference and platform examples
 
 - **Reference**: the requirements come from the book Cloud Native Patterns by Cornelia Davis (Manning, 2019).
-- **Platform groups on the slide**: streaming and OTT, e-commerce apps, social media apps, and the data deluge infographic.
+- **Platform groups**: streaming and OTT, e-commerce apps, social media apps, and the data deluge infographic.
 
 ### Shift in the last 6-7 years
 
-- Monolith to microservices architecture.
-- On-premises to cloud (AWS, Azure, GCP) for hosting applications.
-- Virtual machine based deployment to container based deployment.
-- Traditional CI/CD (monolith, cloud-based or cloud-enabled apps, VM deployment) to cloud-native CI/CD (microservices, Docker, Kubernetes).
-- These shifts are explained in order in the [next chapter](/docs/bits/api-driven-cloud-architecture/session-2/cloud-enabled-based-and-native).
+Four major changes took place in software engineering over this period.
+
+- **1. Monolith to microservices.**
+  - A monolith combines different functionalities into one application. In an e-commerce application that means users, products, orders, cart, payments and notifications all in one deployable unit.
+  - In microservices, each functionality becomes a separate service. Teams can update a service on its own and scale a specific service independently.
+- **2. On-premises to cloud (AWS, Azure, GCP) for hosting applications.**
+  - On-premises means the organisation runs its own infrastructure and buys and maintains its physical servers.
+  - Most organisations now use the infrastructure and managed services of cloud platforms on demand. They rent computing capacity instead of buying a physical server.
+- **3. Virtual machine based deployment to container based deployment.**
+  - A VM has its own guest operating system. Containers package the application with its dependencies and share the host operating system.
+  - So containers are lighter and faster to start: seconds for a container, possibly minutes for a VM. That makes them very useful for packaging and deploying microservices.
+- **4. Traditional CI/CD to cloud-native CI/CD.**
+  - Traditional approach (monolith, cloud-based or cloud-enabled apps, VM deployment): a single build and deployment pipeline.
+  - Cloud-native approach (microservices, Docker, Kubernetes): each microservice has its own independent pipeline. The order service, the payment service and the notification service each have one.
+  - To update one service you rebuild only that service, not the entire application.
+- **Together**, cloud-native development changes the architecture, the infrastructure, the packaging and the deployment practices.
+
+```mermaid
+flowchart LR
+  subgraph Before
+    M1["Monolith"]
+    P1["On-premises servers"]
+    V1["Virtual machines"]
+    C1["One pipeline"]
+  end
+  subgraph Now
+    M2["Microservices"]
+    P2["Cloud: AWS, Azure, GCP"]
+    V2["Containers"]
+    C2["Pipeline per service"]
+  end
+  M1 --> M2
+  P1 --> P2
+  V1 --> V2
+  C1 --> C2
+```
+
+### Evolution of the cloud-native application
+
+- **Cloud-native app = Agile + DevOps + Microservices + Containers + Cloud.** It is an overall engineering approach that combines all of these, not any one of them.
+- **Four dimensions evolved**:
+  - **Development process**: waterfall, then agile, then DevOps. Waterfall ran in sequential stages: requirements, design, implementation, testing. Agile uses shorter iterations, such as two-week or three-week sprints, with more continuous feedback. DevOps extends collaboration by connecting development and operations and automates the complete process.
+  - **Application architecture**: monolith, often as a three-tier design with a presentation layer, a business layer and a data access layer, then microservices, which divide business capabilities into independently deployable services.
+  - **Deployment and packaging**: physical servers, then VMs (virtual servers), then containers. At each stage there is more flexibility in resource allocation and deployment.
+  - **Application infrastructure**: data centre based, then hosted infrastructure, then cloud.
+- **Next**: three cloud application models (cloud-enabled, cloud-based, cloud-native) and why cloud-native appeared, in the [next chapter](/docs/bits/api-driven-cloud-architecture/session-2/cloud-enabled-based-and-native). The evolution grid itself is drawn there.
+
+```mermaid
+flowchart LR
+  W["Waterfall"] --> Ag["Agile"] --> Dv["DevOps"]
+  Mo["Monolith"] --> Ms["Microservices"]
+  Ph["Physical servers"] --> Vm["VMs"] --> Co["Containers"]
+  Dc["Data centre"] --> Ho["Hosted"] --> Cl["Cloud"]
+  Dv --> CN["Cloud-native"]
+  Ms --> CN
+  Co --> CN
+  Cl --> CN
+```
+
+- **Source of the evolution figure**: Oracle's explainer on what cloud native is (oracle.com, cloud-native section).
 
 ## Code you can run
 
@@ -245,7 +422,7 @@ print(f"Hours between Amazon releases: {24 / 23000:.4f}")
   - The last three prints use the first and last rows as the extremes.
 
 :::note Added for this site
-The figure comes from the table on the slide. The yearly arithmetic is ours, and the table's numbers are quoted as given, not independently checked.
+The figure comes from the course material's table. The yearly arithmetic is ours, and the table's numbers are quoted as given, not independently checked.
 :::
 
 ### Fixed servers against scaling

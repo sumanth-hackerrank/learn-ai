@@ -37,9 +37,9 @@ flowchart LR
 ### Worked example: bigram model and the chain rule
 
 - Bigram = each word depends only on the word before. Four sentences, each with start `<s>` and end `</s>` markers.
-- Counts: after `<s>`: all 2, i 1, three 1 (P(all) = 0.5). all gives of, of gives a, a gives sudden: 1.0 each.
+- Counts: after `<s>`: all 2, i 1, three 1 ($P(\text{all}) = 0.5$). all gives of, of gives a, a gives sudden: 1.0 each.
 - sudden gives i or the (0.5). notice gives three or the (0.5). guys gives standing or walk (0.5). the gives sidewalk 2, bus 2, corner 1 (0.4 for sidewalk).
-- Product 0.5 x 0.5 x 0.5 x 0.5 x 0.4 = 0.025.
+- Product $0.5 \times 0.5 \times 0.5 \times 0.5 \times 0.4 = 0.025$.
 - Scrambled sentence: `<s>` then "on" never occurs, factor 0, product 0.
 - Code prints 0.025, 0.0 (scrambled) and 0.0 (sensible but unseen). Real models add log probabilities, because a product of thousands of small numbers underflows to 0.
 
@@ -58,9 +58,9 @@ flowchart LR
 ### Probabilistic language models
 
 - A language model assigns probabilities to a sequence of tokens; a sentence is a sequence of words; "tokens" explained later.
-- P(W) = P(w1, w2, ..., wn); order matters (real sentence vs "On guys all I of notice sidewalk three are sudden standing there").
+- $P(W) = P(w_1, w_2, \dots, w_n)$; order matters (real sentence vs "On guys all I of notice sidewalk three are sudden standing there").
 - Correct sequences get high probability, incorrect ones low.
-- Chain rule: P(w1..wn) = product of P(wi given w1..wi-1). Predict the next token well and you can score any sentence.
+- Chain rule: $P(w_1, \dots, w_n) = \prod_i P(w_i \mid w_1, \dots, w_{i-1})$. Predict the next token well and you can score any sentence.
 - Context = all previous words ("I am teaching" gives "LLMs").
 
 ### How language models evolved
@@ -78,16 +78,16 @@ flowchart LR
 
 ### Conditional generation of text
 
-- Sentiment with an LLM: decoder-only Transformer (no encoder) plus LM head. Context "The sentiment of the sentence 'I like Jackie Chan' is"; compare P("positive" given context) with P("negative" given context). The head scores every vocabulary token; no separate classifier.
+- Sentiment with an LLM: decoder-only Transformer (no encoder) plus LM head. Context "The sentiment of the sentence 'I like Jackie Chan' is"; compare $P(\text{positive} \mid \text{context})$ with $P(\text{negative} \mid \text{context})$. The head scores every vocabulary token; no separate classifier.
 - QA: context "Q: Who wrote the book 'The Origin of Species'? A:"; "A:" marks where the answer starts; answer generated word by word.
 - Any such task is modelled by designing a prompt. Still ask: do I need an LLM, a small model or BERT?
-- Failure shown: tiny model gives P(positive) = 0.998 for "i do not like jackie chan" (no negation in training data).
+- Failure shown: tiny model gives $P(\text{positive}) = 0.998$ for "i do not like jackie chan" (no negation in training data).
 
 ### Generative AI and decoding
 
 - Inference, not training: training uses teacher forcing (true previous tokens).
 - Final layer, softmax: classes are vocabulary tokens; distribution over the whole vocabulary, not only following words.
-- Vocabulary = dictionary of unique tokens. Softmax by hand: scores 2, 1, 0 give 0.665, 0.245, 0.090.
+- Vocabulary = dictionary of unique tokens. Softmax by hand: scores $2, 1, 0$ give $0.665, 0.245, 0.090$.
 - Correction: context = prompt words already given; vocabulary is not the corpus (corpus = training text).
 - Vocabulary of about 50,000 words with synonyms: no reason to take only the top one; sample from the distribution, which makes the model generative.
 - Decoding/sampling logic is added after the Transformer; sampling algorithms (such as temperature) belong to the inference module.
@@ -107,13 +107,13 @@ flowchart LR
 ### Chapter 1 code and lab results
 
 - Greedy gives the same sentence twice (the first training sentence; ties go to the word counted first: sidewalk over bus). Seeded sampling: 4 of 5 samples not in the corpus; "i notice three guys walk on the bus stops" is new but ungrammatical; bigram can loop (sample 3).
-- Tiny sentiment model: vocabulary 28, 36 training prompts, final loss 0.0001; "like" P(positive) 1.000, "hate" P(negative) 1.000, negation 0.998 vs 0.002. Mean of embeddings throws word order away.
-- Lab (temperature rescales counts as count to the power 1/T): after "the" at T = 1.0: 0.400, 0.400, 0.200; T = 0.5: 0.444, 0.444, 0.111; T = 0.1: 0.500, 0.500, 0.000; T = 3.0: 0.358, 0.358, 0.284. After `<s>` at 0.1, "all" takes 0.998. Greedy never changes with temperature. At seed 1, 1,000 draws land 416, 395, 189. Controls: previous word (17 choices), temperature 0.1 to 3.0, decoding greedy or sampling, seed 1 to 20.
+- Tiny sentiment model: vocabulary 28, 36 training prompts, final loss 0.0001; "like" $P(\text{positive}) = 1.000$, "hate" $P(\text{negative}) = 1.000$, negation 0.998 vs 0.002. Mean of embeddings throws word order away.
+- Lab (temperature rescales counts as count to the power $1/T$): after "the" at $T = 1.0$: 0.400, 0.400, 0.200; $T = 0.5$: 0.444, 0.444, 0.111; $T = 0.1$: 0.500, 0.500, 0.000; $T = 3.0$: 0.358, 0.358, 0.284. After `<s>` at 0.1, "all" takes 0.998. Greedy never changes with temperature. At seed 1, 1,000 draws land 416, 395, 189. Controls: previous word (17 choices), temperature 0.1 to 3.0, decoding greedy or sampling, seed 1 to 20.
 
 ### Chapter 1 mistakes, practice and self-check (one line each)
 
 - Mistakes: most probable is not right; 0 means unseen not impossible (needs smoothing); count tokens not documents; do not use an LLM just because it can; probabilities are belief not truth.
-- Practice answers: P(sidewalk) 0.4, P(corner) 0.2; "three guys walk on the sidewalk" = 0.25 x 0.5 x 0.4 = 0.05; softmax 2, 1, 0 sampled third token about 90 of 1,000.
+- Practice answers: $P(\text{sidewalk}) = 0.4$, $P(\text{corner}) = 0.2$; "three guys walk on the sidewalk" $= 0.25 \times 0.5 \times 0.4 = 0.05$; softmax of $2, 1, 0$ sampled third token about 90 of 1,000.
 - Can-do list: chain rule, n-gram to hybrid, three meanings of large, task as prompt, greedy vs sampling and teacher forcing, four building blocks. Go deeper: Jurafsky and Martin (3rd edition draft, January 2026), Alammar and Grootendorst, Raschka. Next: tokenization.
 
 ## Chapter 2: Tokenization (BPE, byte-level BPE)
@@ -218,13 +218,13 @@ flowchart LR
 ### In 30 seconds and the idea in plain words
 
 - Network multiplies numbers; analogy: a library catalogue, ID = drawer number, drawer holds the token's card; a position stamp is added because cards say nothing about order.
-- "fox jumps over dog" gives `[2, 3, 5, 1]`; IDs are labels, not meanings. Table E has one row per token; rows start random and training makes similar tokens similar. Attention has no built-in sense of order.
+- "fox jumps over dog" gives $[2, 3, 5, 1]$; IDs are labels, not meanings. Table E has one row per token; rows start random and training makes similar tokens similar. Attention has no built-in sense of order.
 
 ### Worked example (7 steps)
 
-- Vocabulary sorted: brown 0, dog 1, fox 2, jumps 3, lazy 4, over 5, quick 6, the 7. "The brown dog" is `[7, 0, 1]`; `<|unk|>` 8, `<|endoftext|>` 9; "The brown cat" is `[7, 0, 8]`.
-- Rows: fox `[1.28, -0.20, -0.16]`, jumps `[-0.40, 0.97, -1.15]`, over `[-2.84, -0.78, -1.41]`, dog `[0.92, 1.58, 1.30]`; X is 4 x 3. One-hot fox `[0, 0, 1, 0, 0, 0]` times E gives row 2.
-- With d = 4: fox row `[0.4681, -0.1577, 1.4437, 0.2660]`; slot 0 adds `[0, 1, 0, 1]` to give `[0.4681, 0.8423, 1.4437, 1.2660]`; slot 3 adds `[0.1411, -0.9900, 0.0300, 0.9996]` to give `[0.6092, -1.1477, 1.4737, 1.2656]`.
+- Vocabulary sorted: brown 0, dog 1, fox 2, jumps 3, lazy 4, over 5, quick 6, the 7. "The brown dog" is $[7, 0, 1]$; `<|unk|>` 8, `<|endoftext|>` 9; "The brown cat" is $[7, 0, 8]$.
+- Rows: fox $[1.28, -0.20, -0.16]$, jumps $[-0.40, 0.97, -1.15]$, over $[-2.84, -0.78, -1.41]$, dog $[0.92, 1.58, 1.30]$; $X$ is $4 \times 3$. One-hot fox $[0, 0, 1, 0, 0, 0]$ times E gives row 2.
+- With $d = 4$: fox row $[0.4681, -0.1577, 1.4437, 0.2660]$; slot 0 adds $[0, 1, 0, 1]$ to give $[0.4681, 0.8423, 1.4437, 1.2660]$; slot 3 adds $[0.1411, -0.9900, 0.0300, 0.9996]$ to give $[0.6092, -1.1477, 1.4737, 1.2656]$.
 
 ### Tokens to token IDs; adding special context tokens
 
@@ -245,12 +245,12 @@ flowchart LR
 ### From the tokenizer to the embedding layer; the matrix and the lookup
 
 - No separate encoder here: an embedding layer owns the embedding matrix of size V x d. Every model publishes d; original BERT 768.
-- Matrix random at first, trainable parameter, one row per token ID; toy: 6 tokens, d = 3. Rows numbered from 0 (row 2 is third). Embedding layer = lookup. After training each word has a meaningful vector.
-- Table: 0 brown `[0.34, -0.18, -0.17]`, 1 dog `[0.92, 1.58, 1.30]`, 2 fox `[1.28, -0.20, -0.16]`, 3 jumps `[-0.40, 0.97, -1.15]`, 4 lazy `[-1.16, 0.33, -0.63]`, 5 over `[-2.84, -0.78, -1.41]`.
+- Matrix random at first, trainable parameter, one row per token ID; toy: 6 tokens, $d = 3$. Rows numbered from 0 (row 2 is third). Embedding layer = lookup. After training each word has a meaningful vector.
+- Table: 0 brown $[0.34, -0.18, -0.17]$, 1 dog $[0.92, 1.58, 1.30]$, 2 fox $[1.28, -0.20, -0.16]$, 3 jumps $[-0.40, 0.97, -1.15]$, 4 lazy $[-1.16, 0.33, -0.63]$, 5 over $[-2.84, -0.78, -1.41]$.
 
 ### The input is N by D
 
-- X = OneHot(ids) E; strictly the layer picks rows. E is V x d, X is n x d; 4 tokens, d = 3 gives 4 x 3. Real sequence length and d are very large.
+- $X = \text{OneHot}(\text{ids})\, E$; strictly the layer picks rows. $E$ is $V \times d$, $X$ is $n \times d$; 4 tokens, $d = 3$ gives $4 \times 3$. Real sequence length and $d$ are very large.
 
 ### Questions a reader would ask
 
@@ -272,21 +272,21 @@ flowchart LR
 - Token ID as vector: one arbitrary number; ID 5 is not closer to 4 than to 0.
 - word2vec (skip-gram, CBOW) static; BERT contextual; nobody uses word2vec as LLM input. Encoder sees left and right; decoder causal mask sees left only.
 - API embeddings (OpenAI endpoints) are separate models; check language coverage (Hindi, Marathi, Thai). Different corpora give different outputs; the corpus is not trained, the model is.
-- Attention sees a set, not a sequence: "fox jumps over dog" vs "dog jumps over fox" look alike; both foxes get the same row. x_i = E[id_i] plus p_i, same length d.
+- Attention sees a set, not a sequence: "fox jumps over dog" vs "dog jumps over fox" look alike; both foxes get the same row. $x_i = E[\text{id}_i] + p_i$, same length $d$.
 - RoPE rotates query and key vectors in every attention layer, so scores depend on relative position. Learned table with 8 rows has no row 8: `IndexError`, one reason for a maximum context length.
 
 ### Chapter 3 code and lab results
 
-- IDs: `[7, 0, 1]`, `[2, 3, 5, 1]`, `[7, 0, 8]`; joined documents `[2, 3, 5, 1, 9, 7, 4, 1]`.
+- IDs: $[7, 0, 1]$, $[2, 3, 5, 1]$, $[7, 0, 8]$; joined documents $[2, 3, 5, 1, 9, 7, 4, 1]$.
 - Cosines (hand-made vectors): cat-dog 0.991, cat-puppy 0.998, apple-banana 0.998, cat-apple 0.220, dog-banana 0.293.
-- Lookup equals one-hot product (`True`); fresh table 6 x 3 = 18 trainable parameters; one-hot product wastes 60 multiplications by zero. Seed 0, d = 4: fox row `[0.4681, -0.1577, 1.4437, 0.2660]`; difference between foxes `[0.1411, -1.990, 0.030, -0.0004]`.
-- Sinusoidal rows: pos 0 `[0, 1, 0, 1]`, pos 1 `[0.8415, 0.5403, 0.01, 1.0]`, pos 2 `[0.9093, -0.4161, 0.02, 0.9998]`, pos 3 `[0.1411, -0.99, 0.03, 0.9996]`. Without positions, fox's attention output is identical in "fox jumps over dog" and "dog jumps over fox"; with positions it differs.
-- Lab: four slots, position none or sinusoidal. Defaults fox, jumps, over, fox show the step 7 numbers; position none gives identical rows; dog (ID 1) in slot 0 gives `[0.8487, 1.6920, -0.3160, -1.1152]`; slot 0 always adds 1 to dimensions 2 and 4.
+- Lookup equals one-hot product (`True`); fresh table $6 \times 3 = 18$ trainable parameters; one-hot product wastes 60 multiplications by zero. Seed 0, $d = 4$: fox row $[0.4681, -0.1577, 1.4437, 0.2660]$; difference between foxes $[0.1411, -1.990, 0.030, -0.0004]$.
+- Sinusoidal rows: pos 0 $[0, 1, 0, 1]$, pos 1 $[0.8415, 0.5403, 0.01, 1.0]$, pos 2 $[0.9093, -0.4161, 0.02, 0.9998]$, pos 3 $[0.1411, -0.99, 0.03, 0.9996]$. Without positions, fox's attention output is identical in "fox jumps over dog" and "dog jumps over fox"; with positions it differs.
+- Lab: four slots, position none or sinusoidal. Defaults fox, jumps, over, fox show the step 7 numbers; position none gives identical rows; dog (ID 1) in slot 0 gives $[0.8487, 1.6920, -0.3160, -1.1152]$; slot 0 always adds 1 to dimensions 2 and 4.
 
 ### Chapter 3 mistakes, practice and self-check (one line each)
 
 - Mistakes: embedding is a lookup not a multiplication; input embedding is not contextual; one model's tokenizer with another; ID as position; "token plus word embedding".
-- Practice: "dog over fox" is `[1, 5, 2]`, 3 x 3; ID vs position; position 2 vector; 50,000 x 2048 = 102,400,000; learned table 8 rows with 9 tokens raises `IndexError`.
+- Practice: "dog over fox" is $[1, 5, 2]$, $3 \times 3$; ID vs position; position 2 vector; $50\,000 \times 2048 = 102\,400\,000$; learned table 8 rows with 9 tokens raises `IndexError`.
 - Go deeper: Jurafsky and Martin, Alammar and Grootendorst, Raschka, Hugging Face course. Next: Q and A; continues in session 2 (LM head).
 
 ## Chapter 4: Questions and answers
@@ -296,7 +296,7 @@ flowchart LR
 - Correction: character vocabulary works only if every character was seen; unseen gives unknown; byte-level avoids it.
 - Who designs the tokenizer: the model builder; application designers use the LLM; matters only if you train your own tokenizer and model.
 - Token IDs to embeddings: IDs (e.g. 7, 8, 123, 94) assigned once at tokenizer training; use the same tokenizer as in model training. Diagram showing 50,000 embeddings beside the vocabulary misleads: the table exists as model weights, learned in training; only the prompt's rows are used.
-- Two moments: training creates and learns the table; inference tokenizes and fetches rows, adds position, feeds the Transformer. Say token embeddings, not word embeddings. Example: 50 tokens, 10 dimensions gives a 50 x 10 table. Correction: dimensions are not named animal or noun; values are learned numbers.
+- Two moments: training creates and learns the table; inference tokenizes and fetches rows, adds position, feeds the Transformer. Say token embeddings, not word embeddings. Example: 50 tokens, 10 dimensions gives a $50 \times 10$ table. Correction: dimensions are not named animal or noun; values are learned numbers.
 - Token embedding is not BPE output: BPE trainer and segmenter give vocabulary, IDs (fox might be the 50th entry); the embedding layer creates embeddings. Hugging Face shows tokenization; OpenAI hides it. Same tokenizer must be used, otherwise unknown tokens.
 - How words split into two or three subwords: the BPE algorithm decides, not you.
 - Same corpus across LLMs: corpora differ but overlap; a model not trained on Hindi cannot answer in Hindi.
@@ -318,38 +318,38 @@ flowchart LR
 
 ### Worked example
 
-- fox ID 2, one-hot `[0, 0, 1, 0]`, times E gives row 2 `[1.28, -0.20, -0.16]`.
-- king `[0.9, 0.8, 0.1]`, queen `[0.85, 0.75, 0.2]`: dot 1.385, lengths 1.208 and 1.151, cosine 0.996. banana `[0.05, 0.1, 0.95]`: dot 0.220, length 0.957, cosine 0.190.
+- fox ID 2, one-hot $[0, 0, 1, 0]$, times $E$ gives row 2 $[1.28, -0.20, -0.16]$.
+- king $[0.9, 0.8, 0.1]$, queen $[0.85, 0.75, 0.2]$: dot $1.385$, lengths $1.208$ and $1.151$, cosine $0.996$. banana $[0.05, 0.1, 0.95]$: dot $0.220$, length $0.957$, cosine $0.190$.
 
 ### Part 1: Text to numbers
 
 - Corpus: large text collection (web, books, code, papers, conversations), filtered and de-duplicated; Llama 3 about 15 trillion tokens; quality and coverage set model quality.
-- Token: whole word, part, punctuation or byte; context length, price and speed are in tokens. Tokenization: split and map to IDs, byte-level BPE; "hug" bytes `[104, 117, 103]` merge to one token (illustrative); cost differs for Hindi or code.
+- Token: whole word, part, punctuation or byte; context length, price and speed are in tokens. Tokenization: split and map to IDs, byte-level BPE; "hug" bytes $[104, 117, 103]$ merge to one token (illustrative); cost differs for Hindi or code.
 - Vocabulary (V): fixed, decided at tokenizer training; Llama 3 128,256, Qwen3 about 151,669, Gemma 3 262,144 (course material); sets embedding and output layer size; larger V means fewer tokens but more parameters.
 - OOV: word-level gives `[UNK]` and loses meaning; subword splits; byte-level never `[UNK]`. Code: word-level "Transformerify" gives `[UNK]` ID 0; byte-level gives 6 pieces.
-- One-hot: length V, single 1; meaningless, any two differ with cosine 0; one-hot times E selects a row.
-- Embedding: dense learned vector of length d; Llama 3 8B d = 4096, table about 525M parameters (525,336,576).
+- One-hot: length $V$, single 1; meaningless, any two differ with cosine 0; one-hot times $E$ selects a row.
+- Embedding: dense learned vector of length $d$; Llama 3 8B $d = 4096$, table about 525M parameters (525,336,576).
 - Static (word2vec, GloVe; LLM input table) vs contextual (after attention; hidden states). Code: "bank" input cosine 1.0, after one untrained attention layer 0.999, distance 0.0966; training makes context-dependence meaningful.
 - Cosine: ranges -1 to 1; king vs 3 x king 1.0; king vs -king -1.0; standard score for search and retrieval.
 - Semantic similarity: closeness in meaning with no shared words ("How do I reset my password?" vs "I forgot my login details"); basis of RAG. Word overlap is only 2 of 9 words (0.222). Warning: the high similarity of that pair is the source's claim, not measured.
 
 ### Part 2: How language models work
 
-- Language model: probability of next token given previous (P("sidewalk" after "standing on the") high, "banana" low). Autoregressive: append and repeat ("So long and thanks for" gives all, the, fish); one model pass per token, output streams word by word.
+- Language model: probability of next token given previous ($P(\text{sidewalk} \mid \text{standing on the})$ high, "banana" low). Autoregressive: append and repeat ("So long and thanks for" gives all, the, fish); one model pass per token, output streams word by word.
 - Encoder-decoder (seq2seq): T5, BART, original Transformer; translation, summarisation. Encoder-only: BERT, RoBERTa; both directions, no generation; classification, NER, embeddings. Decoder-only: GPT, Llama 3, Qwen3, DeepSeek-V3; earlier tokens only; almost all modern LLMs.
 
 ### Part 3: What LLMs are used for
 
-- NLU extracts meaning; NLG produces text; LLMs do NLU by generating the label. Text classification (sentiment, spam, billing or technical) by comparing P("positive") with P("negative").
+- NLU extracts meaning; NLG produces text; LLMs do NLU by generating the label. Text classification (sentiment, spam, billing or technical) by comparing $P(\text{positive})$ with $P(\text{negative})$.
 - NER: [Charles Darwin] PERSON, [London] LOCATION, [1859] DATE; extraction with JSON output. POS tagging: "book" a flight is a VERB, a "book" is a NOUN.
 - Machine translation ("Where is the station?" to Hindi), summarisation (limited by context window, check faithfulness), QA (RAG = QA over your documents to reduce hallucination).
 
 ### Primer code, lab, mistakes, practice
 
 - Byte-level vocabulary 289 (256 + 33 merges), word-level 9, corpus 65 words; vocab_size is a ceiling.
-- Lab: queen 0.996 at 5.3 degrees; banana 0.190 at 79.0 degrees; 3 x king length 3.625 cosine 1.000; one-hot queen and banana 0.000 at 90 degrees; 60 degrees gives 0.500.
-- Mistakes: words vs tokens; input embedding is static; cosine is not a probability; bigger vocabulary not free (1,000 extra tokens at d = 4096 cost 4,096,000 parameters); encoder-only not obsolete.
-- Practice: "jumps" one-hot `[0, 0, 0, 1]`; cosine of `[1, 0, 1]` and `[1, 1, 0]` is 0.5; doubling V adds 525,336,576 parameters; classification via BERT head or prompting.
+- Lab: queen $0.996$ at $5.3$ degrees; banana $0.190$ at $79.0$ degrees; $3 \times$ king length $3.625$ cosine $1.000$; one-hot queen and banana 0.000 at 90 degrees; 60 degrees gives 0.500.
+- Mistakes: words vs tokens; input embedding is static; cosine is not a probability; bigger vocabulary not free ($1000$ extra tokens at $d = 4096$ cost $4\,096\,000$ parameters); encoder-only not obsolete.
+- Practice: "jumps" one-hot $[0, 0, 0, 1]$; cosine of $[1, 0, 1]$ and $[1, 1, 0]$ is $0.5$; doubling $V$ adds $525\,336\,576$ parameters; classification via BERT head or prompting.
 
 ## Key terms
 
@@ -361,10 +361,10 @@ flowchart LR
 | Token ID | Index of a token in the vocabulary | fixed once the tokenizer is trained |
 | OOV / `[UNK]` | Input the vocabulary cannot represent | "mug" with no "m" in the vocabulary |
 | Language model | Assigns probabilities to token sequences | real sentence 0.025, scrambled 0 |
-| Chain rule | Sentence probability is a product of next-token probabilities | 0.5 x 0.5 x 0.5 x 0.5 x 0.4 |
+| Chain rule | Sentence probability is a product of next-token probabilities | $0.5 \times 0.5 \times 0.5 \times 0.5 \times 0.4$ |
 | Context | The tokens the model conditions on | "I am teaching" gives "LLMs" |
 | Self-supervised | The text supplies its own label (the next token) | no human labels |
-| Conditional generation | Any task as a prompt plus next-token prediction | compare P("positive") with P("negative") |
+| Conditional generation | Any task as a prompt plus next-token prediction | compare $P(\text{positive})$ with $P(\text{negative})$ |
 | Decoding | Turning next-token probabilities into text | greedy or sampling |
 | Teacher forcing | Training feeds the true previous tokens, not its own guesses | own output is fed back only at inference |
 | Autoregressive | One token at a time, each fed back in | "all", then "the", then "fish" |
@@ -376,14 +376,14 @@ flowchart LR
 | Min frequency | A pair merges only if it occurs at least this often | 16 keeps ug and un only |
 | Byte-level BPE | BPE whose base symbols are the 256 byte values | no `[UNK]` possible |
 | SentencePiece | Library working on raw text; space marked `▁` | `▁Token`, `ization`, `▁matters` |
-| Embedding | Vector of learned numbers standing for a token | cat `[0.9, 0.1]` on animal, not animal |
-| Embedding table E | Matrix with one row per vocabulary token, shape V x d | 6 x 3 in the toy example |
-| `d` | Numbers per token vector | 3 toy, 768 original BERT, 4096 Llama 3 8B |
+| Embedding | Vector of learned numbers standing for a token | cat $[0.9, 0.1]$ on animal, not animal |
+| Embedding table $E$ | Matrix with one row per vocabulary token, shape $V \times d$ | $6 \times 3$ in the toy example |
+| $d$ | Numbers per token vector | 3 toy, 768 original BERT, 4096 Llama 3 8B |
 | Static embedding | Same vector for a token everywhere | "bank" has one input row |
 | Contextual embedding | Vector that changes with surrounding words | appears after attention, not at the input |
 | One-hot vector | Length-V vector with a single 1 | one-hot times E is a row lookup |
 | Cosine similarity | Angle-based closeness, ignores length | king and queen 0.996 (primer) |
-| Positional encoding | Vector added to say where a token sits | slot 0 adds `[0, 1, 0, 1]` |
+| Positional encoding | Vector added to say where a token sits | slot 0 adds $[0, 1, 0, 1]$ |
 | RoPE | Rotates queries and keys inside attention | Llama, Qwen, DeepSeek |
 
 :::note Primer terms used here
@@ -394,52 +394,52 @@ The NLP primer defines corpus, token, vocabulary, OOV, one-hot, embedding, stati
 
 **Chain rule.**
 
-```text
-P(w1, ..., wn) = product over i of P(wi | w1, ..., wi-1)
-```
+$$
+P(w_1, \dots, w_n) = \prod_{i=1}^{n} P(w_i \mid w_1, \dots, w_{i-1})
+$$
 
 In words: sentence probability is the first word's probability, times the second given the first, and so on. A bigram model keeps only the previous word.
 
-Worked: P(all | start) = 2/4 = 0.5, P(i | sudden) = 0.5, P(three | notice) = 0.5, P(standing | guys) = 0.5, P(sidewalk | the) = 2/5 = 0.4, every other step 1.0. Product = 0.0625 x 0.4 = 0.025.
+Worked: $P(\text{all} \mid \text{start}) = 2/4 = 0.5$, $P(\text{i} \mid \text{sudden}) = 0.5$, $P(\text{three} \mid \text{notice}) = 0.5$, $P(\text{standing} \mid \text{guys}) = 0.5$, $P(\text{sidewalk} \mid \text{the}) = 2/5 = 0.4$, every other step $1.0$. Product $= 0.0625 \times 0.4 = 0.025$.
 
 **Softmax.**
 
-```text
-softmax(z)_i = e^(z_i) / sum_j e^(z_j)
-```
+$$
+\text{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
 
-In words: exponentiate every score, divide by the total so they sum to 1. Worked: e^2 = 7.389, e^1 = 2.718, e^0 = 1, sum 11.107, giving 0.665, 0.245, 0.090.
+In words: exponentiate every score, divide by the total so they sum to 1. Worked: $e^2 = 7.389$, $e^1 = 2.718$, $e^0 = 1$, sum $11.107$, giving $0.665$, $0.245$, $0.090$.
 
 **Embedding lookup.**
 
-```text
-X = OneHot(ids) E       x_i = E[id_i] + p_i
-```
+$$
+X = \text{OneHot}(\text{ids})\, E \qquad x_i = E[\text{id}_i] + p_i
+$$
 
-In words: a one-hot row keeps exactly one row of E; position vector `p_i` has the same length `d` and is added. Shapes: E is V x d, X is n x d.
+In words: a one-hot row keeps exactly one row of $E$; position vector $p_i$ has the same length $d$ and is added. Shapes: $E$ is $V \times d$, $X$ is $n \times d$.
 
 **Sinusoidal position.**
 
-```text
-PE(pos, 2i) = sin(pos / 10000^(2i/d))     PE(pos, 2i+1) = cos(pos / 10000^(2i/d))
-```
+$$
+PE(\text{pos}, 2i) = \sin\!\left(\frac{\text{pos}}{10000^{2i/d}}\right) \qquad PE(\text{pos}, 2i+1) = \cos\!\left(\frac{\text{pos}}{10000^{2i/d}}\right)
+$$
 
-In words: each pair of dimensions is a sine and cosine turning at its own speed. Worked, d = 4, position 1: `[sin 1, cos 1, sin 0.01, cos 0.01] = [0.8415, 0.5403, 0.01, 1.0]`.
+In words: each pair of dimensions is a sine and cosine turning at its own speed. Worked, $d = 4$, position 1: $[\sin 1, \cos 1, \sin 0.01, \cos 0.01] = [0.8415, 0.5403, 0.01, 1.0]$.
 
 **Cosine similarity.**
 
-```text
-cos = (a . b) / (|a| |b|)
-```
+$$
+\cos\theta = \frac{a \cdot b}{\lVert a \rVert\,\lVert b \rVert}
+$$
 
-In words: multiply matching entries and add, divide by the two lengths, so only direction counts. Worked (primer): king `[0.9, 0.8, 0.1]`, queen `[0.85, 0.75, 0.2]`: 1.385 / (1.208 x 1.151) = 0.996. a = `[1, 0, 1]`, b = `[1, 1, 0]` gives 1 / 2 = 0.5.
+In words: multiply matching entries and add, divide by the two lengths, so only direction counts. Worked (primer): king $[0.9, 0.8, 0.1]$, queen $[0.85, 0.75, 0.2]$: $1.385 / (1.208 \times 1.151) = 0.996$. $a = [1, 0, 1]$, $b = [1, 1, 0]$ gives $1 / 2 = 0.5$.
 
 | Number | Value |
 | --- | --- |
 | Bigram counts after "the" | sidewalk 2, bus 2, corner 1 (0.4, 0.4, 0.2) |
 | Toy BPE corpus | hug 10, pug 5, pun 12, bun 4, hugs 5 |
 | Start vocabulary | b, g, h, n, p, s, u (7 symbols) |
-| First-step pair counts | (u,g) 20, (p,u) 17, (u,n) 16, (h,u) 15 |
+| First-step pair counts | $(u, g)$ 20, $(p, u)$ 17, $(u, n)$ 16, $(h, u)$ 15 |
 | Merge order | ug (20), un (16), hug (15), then pun (12) |
 | Final toy vocabulary | 10 symbols after 3 merges |
 | Min frequency 0, 16, 17, 21 | 7, 2, 1, 0 merges |
@@ -449,8 +449,8 @@ In words: multiply matching entries and add, divide by the two lengths, so only 
 | `cl100k_base` vocabulary | 100,277 tokens |
 | English question vs Hindi translation | 5 tokens vs 14 tokens (15 characters) |
 | Toy vocabulary IDs | brown 0, dog 1, fox 2, jumps 3, lazy 4, over 5, quick 6, the 7, unk 8, endoftext 9 |
-| Llama 3 8B embedding table | 128,256 x 4,096 = 525,336,576 parameters |
-| Table with V = 50,000, d = 2048 | 102,400,000 parameters |
+| Llama 3 8B embedding table | $128\,256 \times 4096 = 525\,336\,576$ parameters |
+| Table with $V = 50\,000$, $d = 2048$ | 102,400,000 parameters |
 | Context window | 2K (GPT-3) up to 128K and more (Llama 3.1, Qwen3) |
 | Training tokens (course material) | Llama 3 about 15T, Qwen3 about 36T |
 | Parameters (course material) | Llama 3 8B to 405B; DeepSeek-V3 671B total, about 37B active |
@@ -564,9 +564,9 @@ flowchart LR
 - Reading probability 0 as "impossible" → in a bigram model it means "unseen" ("the bus stops on the sidewalk" scores 0).
 - Counting training data in documents → count tokens.
 - Using an LLM for everything → a BERT-style classifier may be cheaper and good enough; decide by budget, infrastructure and objective.
-- Trusting a confident probability → the tiny model gave P(positive) = 0.998 for "i do not like jackie chan".
+- Trusting a confident probability → the tiny model gave $P(\text{positive}) = 0.998$ for "i do not like jackie chan".
 - Confusing the softmax classes → they are the vocabulary tokens; the context is the prompt; the vocabulary is not the corpus.
-- Not recounting after each merge → (p, u) falls from 17 to 12 once "ug" exists, so "un" (16) merges before "pu".
+- Not recounting after each merge → $(p, u)$ falls from 17 to 12 once "ug" exists, so "un" (16) merges before "pu".
 - Using another model's tokenizer → IDs point at the wrong embedding rows and special tokens differ.
 - Expecting byte-level IDs to equal byte values → "A" is byte 65 but ID 32 in the chapter's run; IDs are opaque.
 - Assuming subword means no `[UNK]` → unseen characters still map to `[UNK]` unless the base is bytes.
@@ -582,9 +582,9 @@ flowchart LR
 ## Likely questions
 
 <details>
-<summary><strong>Q1.</strong> Compute P("sidewalk" | "the") and P("corner" | "the") from the bigram corpus.</summary>
+<summary><strong>Q1.</strong> Compute $P(\text{sidewalk} \mid \text{the})$ and $P(\text{corner} \mid \text{the})$ from the bigram corpus.</summary>
 
-"the" is followed by sidewalk twice, bus twice and corner once. So 2/5 = 0.4 and 1/5 = 0.2. The three probabilities (0.4, 0.4, 0.2) sum to 1.
+"the" is followed by sidewalk twice, bus twice and corner once. So $2/5 = 0.4$ and $1/5 = 0.2$. The three probabilities $(0.4, 0.4, 0.2)$ sum to 1.
 
 </details>
 
@@ -605,14 +605,14 @@ Self-attention allows parallelisation: many tokens and inputs are processed toge
 <details>
 <summary><strong>Q4.</strong> Write sentiment classification as next-token prediction.</summary>
 
-Context: "The sentiment of the sentence 'I like Jackie Chan' is:". Compare P("positive" | context) with P("negative" | context). The LM head scores every vocabulary token; there is no separate classifier.
+Context: "The sentiment of the sentence 'I like Jackie Chan' is:". Compare $P(\text{positive} \mid \text{context})$ with $P(\text{negative} \mid \text{context})$. The LM head scores every vocabulary token; there is no separate classifier.
 
 </details>
 
 <details>
 <summary><strong>Q5.</strong> Run BPE on hug 10, pug 5, pun 12, bun 4, hugs 5. What are the first three merges?</summary>
 
-(u, g) = 10 + 5 + 5 = 20 gives "ug". Recount: (u, n) = 12 + 4 = 16 gives "un". Then (h, ug) = 10 + 5 = 15 gives "hug". Final vocabulary: b, g, h, n, p, s, u, ug, un, hug.
+$(u, g) = 10 + 5 + 5 = 20$ gives "ug". Recount: $(u, n) = 12 + 4 = 16$ gives "un". Then $(h, ug) = 10 + 5 = 15$ gives "hug". Final vocabulary: b, g, h, n, p, s, u, ug, un, hug.
 
 </details>
 
@@ -626,7 +626,7 @@ bug becomes b, ug. hugs becomes hug, s. mug becomes `[UNK]`, ug, because "m" is 
 <details>
 <summary><strong>Q7.</strong> Change pun to 20. Which pair merges first?</summary>
 
-(p, u) = 5 + 20 = 25 beats (u, n) = 24, (u, g) = 20, (h, u) = 15. It becomes "pu". Then (pu, n) = 20 wins and becomes "pun".
+$(p, u) = 5 + 20 = 25$ beats $(u, n) = 24$, $(u, g) = 20$, $(h, u) = 15$. It becomes "pu". Then $(pu, n) = 20$ wins and becomes "pun".
 
 </details>
 
@@ -659,9 +659,9 @@ The ID is fixed by the vocabulary (fox is 2 everywhere). Position varies by inpu
 </details>
 
 <details>
-<summary><strong>Q12.</strong> Position 2, d = 4: compute the sinusoidal vector.</summary>
+<summary><strong>Q12.</strong> Position 2, $d = 4$: compute the sinusoidal vector.</summary>
 
-First pair, speed 1: sin 2 = 0.9093, cos 2 = -0.4161. Second pair, speed 1/100: sin 0.02 = 0.02, cos 0.02 = 0.9998. The second pair turns 100 times more slowly, so its cosine is near 1.
+First pair, speed 1: $\sin 2 = 0.9093$, $\cos 2 = -0.4161$. Second pair, speed $1/100$: $\sin 0.02 = 0.02$, $\cos 0.02 = 0.9998$. The second pair turns 100 times more slowly, so its cosine is near 1.
 
 </details>
 

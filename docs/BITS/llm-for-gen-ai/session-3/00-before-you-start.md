@@ -1,10 +1,10 @@
 ---
 id: bits-llm-s3-prereqs
-title: "Before you start: fine-tuning, LoRA and QLoRA"
+title: "Before you start: fine-tuning and LoRA"
 sidebar_label: "0 · Before you start"
 sidebar_position: 0
 slug: /bits/llm-for-gen-ai/session-3/before-you-start
-description: "The session 2 refreshers and the background ideas (JSON records, weight updates, matrix products, rank, bits and the bell curve) that make session 3 on fine-tuning, LoRA and QLoRA easy to follow."
+description: "The session 2 refreshers and the background ideas (JSON records, weight updates, matrix products, and rank) that make session 3 on fine-tuning and LoRA easy to follow."
 tags: [bits, prerequisites]
 ---
 
@@ -13,7 +13,7 @@ tags: [bits, prerequisites]
 :::tip Before you start
 
 - Reading time: about 25 minutes. Session 2 should be done first, especially [Pre-training recipes](/docs/bits/llm-for-gen-ai/session-2/pre-training-recipes) and [Domain adaptation](/docs/bits/llm-for-gen-ai/session-2/domain-adaptation).
-- After this page you can multiply a matrix by a vector, say what the rank of a matrix is, and work out how much memory a model needs at different precisions.
+- After this page you can multiply a matrix by a vector, say what the rank of a matrix is.
 - After this page you can read one training record in JSON form and take a weight-update step by hand.
 
 :::
@@ -26,7 +26,7 @@ The background here is added to support the session. It is not class material, a
 
 ## What the session builds on
 
-Session 3 starts from a base model and asks how to change it cheaply: with instruction data, with a small trainable add-on, or with a model stored in 4 bits.
+Session 3 starts from a base model and asks how to change it cheaply: with instruction data, with a small trainable add-on.
 
 ```mermaid
 flowchart LR
@@ -40,9 +40,6 @@ flowchart LR
   MV["Matrix times<br/>vector"] --> LORA["LoRA"]
   RK["Rank and<br/>factors"] --> LORA
   PEFT --> LORA
-  BT["Bits and<br/>precision"] --> QL["QLoRA and<br/>merging"]
-  BC["Bell curve and<br/>quantiles"] --> QL
-  LORA --> QL
 ```
 
 | Prerequisite | One line | Where it is taught |
@@ -54,8 +51,6 @@ flowchart LR
 | Catastrophic forgetting | New training can overwrite old skills | [Domain adaptation](/docs/bits/llm-for-gen-ai/session-2/domain-adaptation) |
 | Matrix times vector | A table of weights turns an input list into an output list | General background |
 | Rank and factors | A big table may hold little information, so two thin tables can rebuild it | General background |
-| Bits and precision | Fewer bits per number means less memory and a coarser value | General background |
-| Bell curve and quantiles | Most values sit near the middle, so cut points should too | General background |
 
 ## The ideas, one at a time
 
@@ -112,18 +107,18 @@ The base model.
 
 ### Weights, weight updates and averaging
 
-**In simple words.** The weights are the numbers a model has learned. Training changes each one by a small step against its gradient: `new weight = old weight + change`, where the change is minus the learning rate times the gradient. The learning rate is the step size, as in [Domain adaptation](/docs/bits/llm-for-gen-ai/session-2/domain-adaptation). Because weights are just numbers, you can also add two sets of them or average them.
+**In simple words.** The weights are the numbers a model has learned. Training changes each one by a small step against its gradient: $w_{t+1} = w_t + \Delta w$ (new weight, old weight, change), where the change is minus the learning rate times the gradient. The learning rate is the step size, as in [Domain adaptation](/docs/bits/llm-for-gen-ai/session-2/domain-adaptation). Because weights are just numbers, you can also add two sets of them or average them.
 
-**A tiny example.** A weight is 0.50, its gradient is 2.0 and the learning rate is 0.1. The change is -0.1 × 2.0 = -0.2, so the new weight is 0.30. Now two fine-tuned models hold 0.2 and 0.6 for the same weight. Their average is (0.2 + 0.6) / 2 = 0.4. For a second weight with values 1.0 and 3.0 the average is 2.0.
+**A tiny example.** A weight is 0.50, its gradient is 2.0 and the learning rate is 0.1. The change is $-0.1 \times 2.0 = -0.2$, so the new weight is 0.30. Now two fine-tuned models hold 0.2 and 0.6 for the same weight. Their average is $(0.2 + 0.6) / 2 = 0.4$. For a second weight with values 1.0 and 3.0 the average is 2.0.
 
-**Why this session needs it.** Full fine-tuning updates every weight, LoRA stores only the change, and merging averages weights, in [Fine-tuning types](/docs/bits/llm-for-gen-ai/session-3/fine-tuning-types) and [QLoRA and model merging](/docs/bits/llm-for-gen-ai/session-3/qlora-and-model-merging).
+**Why this session needs it.** Full fine-tuning updates every weight and LoRA stores only the change, in [Fine-tuning types](/docs/bits/llm-for-gen-ai/session-3/fine-tuning-types) and [LoRA](/docs/bits/llm-for-gen-ai/session-3/lora). Averaging weights belongs to model merging, in [session 4](/docs/bits/llm-for-gen-ai/session-4/qlora-and-model-merging).
 
 **Check yourself.**
 
 <details>
 <summary>The learning rate is 0.01 and the gradient is -4. What is the change in the weight?</summary>
 
--0.01 × (-4) = +0.04, so the weight rises by 0.04.
+$-0.01 \times (-4) = +0.04$, so the weight rises by 0.04.
 
 </details>
 
@@ -146,18 +141,18 @@ Replay general data, lower the learning rate, or freeze the base weights and tra
 
 ### Matrix times vector
 
-**In simple words.** A layer of a network takes an input list `x` and a table of weights `W`, and produces an output list `h`. Each output number is a row of `W` multiplied position by position with `x` and summed. Think of a recipe card: each row says how much of each ingredient goes into one dish.
+**In simple words.** A layer of a network takes an input list $x$ and a table of weights $W$, and produces an output list $h$. Each output number is a row of $W$ multiplied position by position with $x$ and summed. Think of a recipe card: each row says how much of each ingredient goes into one dish.
 
-**A tiny example.** Let `W` have rows `[1, 2]` and `[3, 4]`, and `x = [5, 6]`. First output: 1 × 5 + 2 × 6 = 17. Second: 3 × 5 + 4 × 6 = 39. So `h = [17, 39]`. If a second table `ΔW` with rows `[0, 1]` and `[1, 0]` also acts on `x`, it gives `[6, 5]`, and the sum is `[23, 44]`. That is "Wx plus ΔWx", the form LoRA uses.
+**A tiny example.** Let $W = \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}$ and $x = \begin{bmatrix} 5 \\ 6 \end{bmatrix}$. First output: $1 \times 5 + 2 \times 6 = 17$. Second: $3 \times 5 + 4 \times 6 = 39$. So $h = \begin{bmatrix} 17 \\ 39 \end{bmatrix}$. If a second table $\Delta W = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix}$ also acts on $x$, it gives $\begin{bmatrix} 6 \\ 5 \end{bmatrix}$, and the sum is $\begin{bmatrix} 23 \\ 44 \end{bmatrix}$. That is "$Wx$ plus $\Delta W x$", the form LoRA uses.
 
-**Why this session needs it.** LoRA keeps W frozen and adds the output of a small side path, in [LoRA](/docs/bits/llm-for-gen-ai/session-3/lora).
+**Why this session needs it.** LoRA keeps $W$ frozen and adds the output of a small side path, in [LoRA](/docs/bits/llm-for-gen-ai/session-3/lora).
 
 **Check yourself.**
 
 <details>
-<summary>With rows `[2, 0]` and `[0, 3]` and `x = [1, 1]`, what is `h`?</summary>
+<summary>With $W = \begin{bmatrix} 2 & 0 \\ 0 & 3 \end{bmatrix}$ and $x = \begin{bmatrix} 1 \\ 1 \end{bmatrix}$, what is $h$?</summary>
 
-First: 2 × 1 + 0 × 1 = 2. Second: 0 × 1 + 3 × 1 = 3. So `h = [2, 3]`.
+First: $2 \times 1 + 0 \times 1 = 2$. Second: $0 \times 1 + 3 \times 1 = 3$. So $h = \begin{bmatrix} 2 \\ 3 \end{bmatrix}$.
 
 </details>
 
@@ -165,50 +160,16 @@ First: 2 × 1 + 0 × 1 = 2. Second: 0 × 1 + 3 × 1 = 3. So `h = [2, 3]`.
 
 **In simple words.** The rank of a table is how many truly different rows it holds. If every other row is just a multiple of one row, the table carries one row's worth of information, and its rank is 1. Such a table can be rebuilt from two thin tables multiplied together, like a multiplication grid built from a column of row-heights and a row of column-widths.
 
-**A tiny example.** Take the 3 by 3 table with rows `[10, 20, 30]`, `[20, 40, 60]` and `[5, 10, 15]`. Row 2 is 2 times row 1 and row 3 is 0.5 times row 1, so the rank is 1. Storing it takes 9 numbers. As a column `[1, 2, 0.5]` times a row `[10, 20, 30]` it takes 3 + 3 = 6. For a 4096 by 4096 table the saving is large: 16,777,216 numbers, against 4096 × 8 + 8 × 4096 = 65,536 with factors of width 8, which is 0.39%.
+**A tiny example.** Take the $3 \times 3$ table $\begin{bmatrix} 10 & 20 & 30 \\ 20 & 40 & 60 \\ 5 & 10 & 15 \end{bmatrix}$. Row 2 is $2 \times$ row 1 and row 3 is $0.5 \times$ row 1, so the rank is 1. Storing it takes 9 numbers. As a column $\begin{bmatrix} 1 \\ 2 \\ 0.5 \end{bmatrix}$ times a row $\begin{bmatrix} 10 & 20 & 30 \end{bmatrix}$ it takes $3 + 3 = 6$. For a $4096 \times 4096$ table the saving is large: 16,777,216 numbers, against $4096 \times 8 + 8 \times 4096 = 65\,536$ with factors of width 8, which is 0.39%.
 
 **Why this session needs it.** LoRA trains the two thin tables instead of the full one, in [LoRA](/docs/bits/llm-for-gen-ai/session-3/lora).
 
 **Check yourself.**
 
 <details>
-<summary>Rows `[1, 2]` and `[3, 6]`: what is the rank?</summary>
+<summary>Rows $\begin{bmatrix} 1 & 2 \end{bmatrix}$ and $\begin{bmatrix} 3 & 6 \end{bmatrix}$: what is the rank?</summary>
 
-1, because row 2 is 3 times row 1.
-
-</details>
-
-### Bits, precision and quantisation
-
-**In simple words.** A number stored with n bits can take one of `2^n` values. More bits mean a finer value and more memory. Quantisation stores numbers with fewer bits by snapping each value to the nearest of a small set of levels, like rounding a price to the nearest 10 pence. A byte is 8 bits.
-
-**A tiny example.** With 4 bits there are 2^4 = 16 levels. Spread 16 levels evenly over -1 to 1 and the gap is 2 / 15 = 0.1333. The value 0.37 snaps to the level 0.3333, an error of 0.0367. For memory, a 7B-parameter model costs 4 bytes each at 32 bits (28 GB), 2 bytes at 16 bits (14 GB), 1 byte at 8 bits (7 GB) and half a byte at 4 bits (3.5 GB).
-
-**Why this session needs it.** QLoRA stores the frozen base model in 4 bits, in [QLoRA and model merging](/docs/bits/llm-for-gen-ai/session-3/qlora-and-model-merging).
-
-**Check yourself.**
-
-<details>
-<summary>How many levels does an 8-bit number have?</summary>
-
-2^8 = 256.
-
-</details>
-
-### The bell curve and quantiles
-
-**In simple words.** Many natural quantities cluster around an average: adult heights, or the trained weights of a network. Plotted, they form a bell curve (the normal distribution). About 68 of 100 values fall within one standard deviation of the middle. A quantile is a cut point that leaves a chosen share of the values below it.
-
-**A tiny example.** Cut 100 bell-shaped values into 4 equal groups of 25. The cuts sit close together near the middle, where values are crowded, and far apart in the tails. Placing quantisation levels at such cuts gives more levels near zero, where most weights are, and fewer in the tails.
-
-**Why this session needs it.** The 4-bit NormalFloat format places its 16 levels this way, in [QLoRA and model merging](/docs/bits/llm-for-gen-ai/session-3/qlora-and-model-merging).
-
-**Check yourself.**
-
-<details>
-<summary>Why put more levels near zero for bell-shaped weights?</summary>
-
-Most weights are near zero, so finer levels there reduce the total rounding error.
+1, because row 2 is $3 \times$ row 1.
 
 </details>
 
@@ -221,12 +182,8 @@ Most weights are near zero, so finer levels there reduce the total rounding erro
 | Self-Instruct | A model writes new instructions from a few seed tasks | 175 seeds grow to 52K, filtered |
 | PEFT | Tune only a small part of the model to save compute and memory | Adapters, LoRA |
 | Adapter | A small trainable module inserted into a frozen Transformer | Down-projection, nonlinearity, up-projection, residual |
-| LoRA | Learn the weight change as two thin tables | ΔW = WA times WB |
-| Rank r | The width of the two thin tables | r = 8 |
-| Quantisation | Store numbers with fewer bits | 32-bit floats to 4-bit |
-| NF4 | A 4-bit format with 16 levels placed at bell-curve quantiles | More levels near zero |
-| QLoRA | LoRA on a frozen 4-bit base model | A 65B model on one 48 GB GPU |
-| Model merging | Combine fine-tuned models into one without extra inference cost | Averaging weights ("model soup") |
+| LoRA | Learn the weight change as two thin tables | $\Delta W = W_A W_B$ |
+| Rank $r$ | The width of the two thin tables | $r = 8$ |
 
 ## Quick self-test
 
@@ -240,42 +197,28 @@ The examples occupy context on every call and nothing is kept in the weights.
 <details>
 <summary><strong>Q2.</strong> A weight is 1.0, its gradient 0.5 and the learning rate 0.2. What is the new weight?</summary>
 
-1.0 - 0.2 × 0.5 = 0.9.
+$1.0 - 0.2 \times 0.5 = 0.9$.
 
 </details>
 
 <details>
-<summary><strong>Q3.</strong> `W` has rows `[1, 0]` and `[0, 1]` and `x = [7, 8]`. What is `Wx`?</summary>
+<summary><strong>Q3.</strong> $W = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}$ and $x = \begin{bmatrix} 7 \\ 8 \end{bmatrix}$. What is $Wx$?</summary>
 
-`[7, 8]`, because this is the identity table.
-
-</details>
-
-<details>
-<summary><strong>Q4.</strong> How many numbers do two thin factors of widths 100 by 2 and 2 by 100 hold, against the 100 by 100 table?</summary>
-
-200 + 200 = 400, against 10,000.
+$\begin{bmatrix} 7 \\ 8 \end{bmatrix}$, because this is the identity table.
 
 </details>
 
 <details>
-<summary><strong>Q5.</strong> How much memory does a 7B model need at 16 bits?</summary>
+<summary><strong>Q4.</strong> How many numbers do two thin factors of widths $100 \times 2$ and $2 \times 100$ hold, against the $100 \times 100$ table?</summary>
 
-7B × 2 bytes = 14 GB.
+$200 + 200 = 400$, against 10,000.
 
 </details>
 
 <details>
-<summary><strong>Q6.</strong> What does LoRA keep frozen, and what does it train?</summary>
+<summary><strong>Q5.</strong> What does LoRA keep frozen, and what does it train?</summary>
 
 It freezes the original weights and trains only the two small matrices that form the change.
-
-</details>
-
-<details>
-<summary><strong>Q7.</strong> What is the difference between averaging models and ensembling them?</summary>
-
-Averaging gives one model, so inference cost stays the same. An ensemble runs every model, so cost grows with their number.
 
 </details>
 

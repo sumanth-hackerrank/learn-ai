@@ -1,10 +1,10 @@
 ---
 id: bits-api-s2-prereqs
-title: "Before you start: cloud-native architecture, microservices, serverless and DevOps"
+title: "Before you start: requirements, cloud-native, microservices and serverless"
 sidebar_label: "0 · Before you start"
 sidebar_position: 0
 slug: /bits/api-driven-cloud-architecture/session-2/before-you-start
-description: "Plain-language background on servers, uptime, load balancing, state, virtual machines, containers and version control, plus a refresher of session 1, so session 2 holds no surprises."
+description: "Plain-language background on servers, uptime, load balancing, state, virtual machines and containers, plus a refresher of session 1, so the 31 October class holds no surprises."
 tags: [bits, prerequisites]
 ---
 
@@ -13,7 +13,7 @@ tags: [bits, prerequisites]
 :::tip Before you start
 - Reading time: about 20 minutes. Session 1 helps but the refreshers below are enough.
 - After this page you can explain what a server, a load balancer and a container are, and work out how much downtime a percentage allows.
-- After this page you can also say what "stateless" means and what a version control history gives you.
+- After this page you can also say what "stateless" means and why a container is lighter than a virtual machine.
 :::
 
 :::note Added for this site
@@ -22,7 +22,7 @@ The background on this page is added to support the session. It is not class mat
 
 ## What the session builds on
 
-Session 2 asks how big applications such as a streaming service or a sale-day shop are built so they stay up. The answer rests on a few simple ideas about servers and about automation.
+Session 2 asks how big applications such as a streaming service or a sale-day shop are built so they stay up. The answer rests on a few simple ideas about servers, scaling and packaging.
 
 ```mermaid
 flowchart LR
@@ -33,10 +33,8 @@ flowchart LR
   D["State and databases"] --> SL["Serverless"]
   S2["Session 1: sync, async, queues"] --> SL
   E["Virtual machine and container"] --> CN["Cloud-native"]
-  F["Git and pipelines"] --> O["DevOps, GitOps<br/>and containers"]
   Q --> CN
   M --> CN
-  SL --> O
 ```
 
 | Prerequisite | One line | Where it is taught |
@@ -48,7 +46,6 @@ flowchart LR
 | Synchronous, asynchronous, queues | Wait, or carry on and be told later | [What is an API](/docs/bits/api-driven-cloud-architecture/session-1/api-basics) |
 | State and databases | Where facts are remembered | General background |
 | Virtual machine and container | Two ways to package an application | General background |
-| Git and pipelines | History of changes and automatic steps | General background |
 
 ## Servers, data centres and the cloud
 
@@ -56,7 +53,7 @@ flowchart LR
 
 **A tiny example.** Say a shop needs a server for a one-hour sale each day.
 
-- Owned: the machine sits there for 24 hours and works for 1 hour, so it is busy 1/24, about 4% of the time.
+- Owned: the machine sits there for 24 hours and works for 1 hour, so it is busy $1/24$, about 4% of the time.
 - Rented by the hour: you pay for 1 hour and give the rest back.
 
 **Why this session needs it.** The shift from on-premises to the cloud is one of the four shifts in [Cloud-enabled, cloud-based and cloud-native applications](/docs/bits/api-driven-cloud-architecture/session-2/cloud-enabled-based-and-native).
@@ -74,7 +71,7 @@ The server in your own office. The rented one is cloud.
 
 **In simple words.** Availability says how much of the time a service works. A shop open 99 days out of 100 sounds good, but the one closed day might be the sale day. Small differences in the percentage mean big differences in downtime.
 
-**A tiny example.** A year has 365 × 24 × 60 = 525,600 minutes.
+**A tiny example.** A year has $365 \times 24 \times 60 = 525,600$ minutes.
 
 | Availability | Allowed downtime per year |
 | --- | --- |
@@ -91,7 +88,7 @@ Each extra 9 cuts the allowed downtime to a tenth.
 <details>
 <summary><strong>Answer.</strong></summary>
 
-525.6 minutes, which is 0.1% of 525,600.
+525.6 minutes, which is 0.1% of $525,600$.
 
 </details>
 
@@ -101,9 +98,9 @@ Each extra 9 cuts the allowed downtime to a tenth.
 
 **A tiny example.** Each copy handles 250 requests a second.
 
-1. Four copies handle 4 × 250 = 1,000 requests a second.
+1. Four copies handle $4 \times 250 = 1,000$ requests a second.
 2. A sale sends 3,000 requests a second.
-3. You need 3,000 / 250 = 12 copies, and the load balancer spreads the requests across them.
+3. You need $3,000 / 250 = 12$ copies, and the load balancer spreads the requests across them.
 4. When the sale ends, the extra copies are removed. Doing this automatically is called auto scaling.
 
 **Why this session needs it.** Both sale-day case studies in [Monolithic and microservices architecture](/docs/bits/api-driven-cloud-architecture/session-2/monolith-and-microservices) use load balancing and auto scaling.
@@ -113,7 +110,7 @@ Each extra 9 cuts the allowed downtime to a tenth.
 <details>
 <summary><strong>Answer.</strong></summary>
 
-Five, because 450 / 100 = 4.5 and you cannot run half a copy.
+Five, because $450 / 100 = 4.5$ and you cannot run half a copy.
 
 </details>
 
@@ -193,10 +190,10 @@ None of them holds private memory, so any copy can answer any request.
 
 | Packaging | Calculation | Total |
 | --- | --- | --- |
-| 3 VMs | 3 × (2 + 0.5) | 7.5 GB |
-| 3 containers on one shared OS | 2 + 3 × 0.5 | 3.5 GB |
+| 3 VMs | $3 \times (2 + 0.5)$ | 7.5 GB |
+| 3 containers on one shared OS | $2 + 3 \times 0.5$ | 3.5 GB |
 
-**Why this session needs it.** The move from virtual machines to containers is one of the four shifts in [Cloud-enabled, cloud-based and cloud-native applications](/docs/bits/api-driven-cloud-architecture/session-2/cloud-enabled-based-and-native), and containers return in [DevOps, CI/CD, GitOps and containers](/docs/bits/api-driven-cloud-architecture/session-2/devops-gitops-containers).
+**Why this session needs it.** The move from virtual machines to containers is one of the four shifts in [Cloud-enabled, cloud-based and cloud-native applications](/docs/bits/api-driven-cloud-architecture/session-2/cloud-enabled-based-and-native). Session 3 returns to containers in [Containers, Docker and Kubernetes](/docs/bits/api-driven-cloud-architecture/session-3/containers-docker-and-kubernetes).
 
 **Check yourself.** What does a container share with its neighbours that a VM does not?
 
@@ -204,31 +201,6 @@ None of them holds private memory, so any copy can answer any request.
 <summary><strong>Answer.</strong></summary>
 
 The host operating system.
-
-</details>
-
-## Git and pipelines
-
-**In simple words.** **Git** is a tool that records every change to a set of files, like a book whose every earlier edition is kept. You can see who changed what and go back to any earlier version. A **pipeline** is a fixed series of automatic steps, like a car-wash line: each step runs after the last, and a failure stops the line.
-
-**A tiny example.** A file has three saved versions.
-
-```text
-v1  created the order service
-v2  added payment
-v3  broke the checkout
-```
-
-You go back to v2 and checkout works again. A pipeline then runs `build`, then `test`, then `deploy`. If `test` fails, `deploy` never runs.
-
-**Why this session needs it.** CI/CD pipelines and GitOps, where Git holds the wanted state, are the core of [DevOps, CI/CD, GitOps and containers](/docs/bits/api-driven-cloud-architecture/session-2/devops-gitops-containers).
-
-**Check yourself.** In a pipeline of build, test and deploy, what happens if build fails?
-
-<details>
-<summary><strong>Answer.</strong></summary>
-
-The pipeline stops, so test and deploy do not run.
 
 </details>
 
@@ -244,9 +216,8 @@ The pipeline stops, so test and deploy do not run.
 | Cloud-native | Built to run well in the cloud | Containers and serverless functions |
 | Serverless | Running code without managing servers | A function that runs when an image arrives |
 | Cold start | Extra delay when a new container must start | Slow first request after a quiet period |
-| CI/CD | Automatic build, test and release steps | Push, test, deploy |
-| GitOps | Git holds the wanted state and automation matches it | Edit a file, the cluster follows |
-| Kubernetes | A tool that runs and scales containers | Three copies of a web container |
+| Pipeline | A fixed series of automatic steps that delivers a change | Build, test, deploy; each service has its own |
+| Container | An application plus what it needs, sharing the host OS | Starts in seconds |
 | Vendor lock-in | Your design depends on one provider | Code written around one function service |
 
 ## Quick self-test
@@ -300,14 +271,8 @@ A queue lets the sender carry on while messages wait. A direct call makes the se
 
 </details>
 
-<details>
-<summary><strong>Q8.</strong> What does GitOps keep in Git?</summary>
-
-The declared wanted state of the system. Automation makes reality match it.
-
-</details>
-
 ## Start here
 
 - First chapter: [Modern application requirements](/docs/bits/api-driven-cloud-architecture/session-2/modern-application-requirements)
 - One-page summary of the whole session: [Session 2 cheatsheet](/docs/bits/api-driven-cloud-architecture/session-2/cheatsheet)
+- Next class: [Session 3, before you start](/docs/bits/api-driven-cloud-architecture/session-3/before-you-start)

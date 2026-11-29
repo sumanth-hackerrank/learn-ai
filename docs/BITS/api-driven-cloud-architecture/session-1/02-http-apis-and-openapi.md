@@ -51,6 +51,15 @@ import Infographic from '@site/src/components/Infographic';
 
 - Reading the figure: the client asks, the server behind the API answers, and every HTTP API interaction has exactly this two-way shape.
 
+```mermaid
+sequenceDiagram
+    participant C as Client<br/>(browser, app)
+    participant S as Server<br/>(behind the API)
+    C->>S: "GET /products?category=laptop"
+    S->>S: "Process the request"
+    S-->>C: "200 OK + JSON body (id, name, price)"
+```
+
 ### How an HTTP API works: the laptop search
 
 - You open an e-commerce site such as Amazon and search for a laptop.
@@ -99,6 +108,7 @@ import Infographic from '@site/src/components/Infographic';
   - The specific identifier, for example a product ID.
 - Put together: an API endpoint is an address through which the client reaches one API capability.
 - Endpoints are the "doors" or "paths" through which a client application sends HTTP requests to the API server.
+- Endpoints are simple URLs that represent either a **collection of objects** (`/products`) or a **single object** (`/products/10`).
 - Each endpoint is a URL designed to perform a single function by accessing the required resources.
 - The resources usually live on the server, and the endpoint is used to send the request to them.
 - Endpoints also give a **predictable way** to reach functionality:
@@ -114,13 +124,13 @@ import Infographic from '@site/src/components/Infographic';
 - The purpose is to request data or perform a specific operation.
 - Every request begins with choosing the right HTTP method (verb).
 
-| Method | Purpose | Example from the class |
+| Method | Purpose | Example |
 | --- | --- | --- |
 | `GET` | Retrieve data, request information | `GET /book/10` returns book number 10 |
 | `POST` | Submit data, and so create a new resource | `POST /books` with a title and author: the server creates a new book record |
 | `PUT` | Update or replace data | Creates or replaces the state of the resource at a given URI, depending on the API design |
 | `DELETE` | Delete data | `DELETE /book/10` deletes the book with ID 10 |
-| `PATCH` | Partial update (not listed on the slide, but a common extra verb) | Change only one field of a book |
+| `PATCH` | Partial update (an addition: a common extra verb) | Change only one field of a book |
 
 - Summary of the verbs: `POST` for creating, `GET` for reading, `PUT` or `PATCH` for updating, `DELETE` for deleting.
 - That is what is called **CRUD**: create, read, update, delete, the four fundamental data operations.
@@ -149,10 +159,29 @@ import Infographic from '@site/src/components/Infographic';
 | `500` | Internal server error | Unexpected server failure |
 
 - Anything starting with `2` (the 200 series) is successful.
-- `3xx` is redirection (not on the slide).
+- `3xx` is redirection (an addition).
 - `4xx` are client-side request errors.
 - `5xx` are server-side errors.
 - Status codes tell you the outcome of a request.
+
+```mermaid
+flowchart TD
+    R["Request arrives"] --> A{"Request well formed?"}
+    A -->|"no"| E400["400 Bad request"]
+    A -->|"yes"| B{"Credentials valid?"}
+    B -->|"no"| E401["401 Unauthorized"]
+    B -->|"yes"| C{"Allowed to access it?"}
+    C -->|"no"| E403["403 Forbidden"]
+    C -->|"yes"| D{"Resource exists?"}
+    D -->|"no"| E404["404 Not found"]
+    D -->|"yes"| F{"Server failure?"}
+    F -->|"yes"| E500["500 Internal server error"]
+    F -->|"no"| OK["200 OK, or 201 Created for a new resource"]
+```
+
+:::note Added for this site
+The decision order above is a common way to think about the codes, not a rule from the course material. Real servers may check in a different order.
+:::
 
 ## Try it with curl, Swagger or Postman
 
@@ -170,7 +199,7 @@ import Infographic from '@site/src/components/Infographic';
 - An API gives you the functionality. OpenAPI describes that functionality.
 - It was previously associated with the name **Swagger specification**.
 - It gives a formal way to describe APIs, especially REST-style HTTP APIs.
-- The slide adds what that allows: people understand how an API works and how a sequence of APIs work together, and tools can generate client code, create tests and apply design standards.
+- The standard also allows this: people understand how an API works and how a sequence of APIs work together, and tools can generate client code, create tests and apply design standards.
 - The home page of the specification is `openapis.org`.
 
 ### Why OpenAPI was needed
@@ -205,10 +234,23 @@ import Infographic from '@site/src/components/Infographic';
   - After publishing comes the **development** phase, where you implement the API based on the design.
   - Then there are deployment and testing.
 - The figure shows how you move from a business requirement to a functioning, documented, tested and deployed API.
+- In the figure, **Configure** (framework, server, storage, cloud and so on) feeds both **Publish** and **Develop**, and **Test** hands over to **Deploy**.
+
+```mermaid
+flowchart TD
+    Rq["Requirements<br/>What should my API do?"] --> Ds["Design<br/>What does my API look like?"]
+    Ds --> Cf["Configure<br/>Framework, server, storage, cloud"]
+    Cf --> Pb["Publish<br/>Create experience for developers"]
+    Cf --> Dv["Develop<br/>Implement API based on design"]
+    Cf --> Ts["Test<br/>Ensure the API functions correctly"]
+    Dv --> Ts
+    Pb --> Dp["Deploy<br/>Provide the API to consumers"]
+    Ts --> Dp
+```
 
 ## The bookstore scenario
 
-- The worked example is an HTTP API for an online book management system, built with Python and FastAPI (on the slide).
+- The worked example is an HTTP API for an online book management system, built with Python and FastAPI.
 
 ### 1. Requirements
 
@@ -238,7 +280,7 @@ import Infographic from '@site/src/components/Infographic';
 | `PUT /books/{id}` | Update the book with this ID |
 | `DELETE /books/{id}` | Delete the book with this ID |
 
-- The sample data model for a book, from the slide:
+- The sample data model for a book:
 
 ```json
 {
@@ -251,7 +293,7 @@ import Infographic from '@site/src/components/Infographic';
 }
 ```
 
-- On the slide `id` and `price` are integers and the other four fields are strings. The values above are only placeholders.
+- In the example, `id` and `price` are integers and the other four fields are strings. The values above are only placeholders.
 
 **A reader would ask: what is the difference between an API and OpenAPI, and why was OpenAPI created?**
 
@@ -318,20 +360,20 @@ The OpenAPI document format (YAML or JSON) is separate from the formats an API s
   - **Uvicorn** as the web server, the server that can run a FastAPI application.
   - **JSON** for storing the book details.
 - Then you publish the API.
-- On the slide, the documentation is auto-generated by FastAPI and available at `/docs`, at `localhost:8000/docs`.
+- The documentation is auto-generated by FastAPI and available at `/docs`, at `localhost:8000/docs`.
 
 ### 5. Develop, 6. Test and 7. Deploy
 
 - **Develop**: implement the API endpoints with FastAPI, with all the HTTP methods: `GET`, `POST`, `PUT` and `DELETE`.
 - **Test**: use `pytest` or `unittest`, either framework, to verify that the API behaves correctly.
-- **Deploy**: make the application available. Platforms named on the slide: Heroku, AWS and Google Cloud.
-- The lecture then moves on to REST APIs and how they differ from HTTP APIs, which is the next chapter.
+- **Deploy**: make the application available. Typical platforms: Heroku, AWS and Google Cloud.
+- REST APIs and how they differ from HTTP APIs come next, in the next chapter.
 
 ## More from the course material
 
-- The slide on HTTP APIs describes them as "Browser to Server" communication and uses the same definition given above.
-- The slide on the OpenAPI definition adds: a formal standard for describing HTTP APIs, mainly RESTful APIs, so that people can understand how an API works, how a sequence of APIs work together, generate client code, create tests and apply design standards.
-- The bookstore slides name five endpoints, a six-field book model, FastAPI with Uvicorn, auto-generated documentation at `/docs`, `pytest` or `unittest` for tests and Heroku, AWS or Google Cloud for deployment. All of these appear in the class-ordered sections above.
+- HTTP APIs are described as "Browser to Server" communication and uses the same definition given above.
+- The OpenAPI definition adds: a formal standard for describing HTTP APIs, mainly RESTful APIs, so that people can understand how an API works, how a sequence of APIs work together, generate client code, create tests and apply design standards.
+- The bookstore example has five endpoints, a six-field book model, FastAPI with Uvicorn, auto-generated documentation at `/docs`, `pytest` or `unittest` for tests and Heroku, AWS or Google Cloud for deployment. All of these appear in the sections above.
 
 ## Code you can run
 
@@ -503,7 +545,7 @@ print("Book fields:", list(loaded["components"]["schemas"]["Book"]["properties"]
 - The loop skips the key `parameters` because it is not a method.
 
 :::note Added for this site
-The `204` for `DELETE` and the `404` responses are choices made for this demo. The slides list only the endpoints, not their response codes. The `$ref` pointer is standard OpenAPI 3 syntax.
+The `204` for `DELETE` and the `404` responses are choices made for this demo. The example lists only the endpoints, not their response codes. The `$ref` pointer is standard OpenAPI 3 syntax.
 :::
 
 ## Common mistakes

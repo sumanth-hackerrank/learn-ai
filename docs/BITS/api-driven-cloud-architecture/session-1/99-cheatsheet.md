@@ -99,7 +99,8 @@ flowchart TD
 - Contrast: synchronous means the order service waits for both services, calls are sequential.
 - Built on message brokers (RabbitMQ, Apache Kafka, Amazon SQS = Simple Queue Service).
 - A broker receives messages from a producer and makes them available to consumers; the service publishes a message instead of calling and waiting.
-- Figure: client request goes to the order request channel (queue); the order service consumes it and messages the consumer and restaurant services; replies use separate reply channels.
+- Figure: client request goes to the order request channel (queue); the order service consumes it and sends messages through a consumer request channel and a restaurant request channel; each service answers on its own reply channel, and the order service replies to the client on a client reply channel.
+- Choosing: an event-driven system gets an asynchronous API (message broker, caller carries on, several operations start and finish concurrently); a direct request-response system gets a synchronous API (REST, gRPC, GraphQL, caller waits, the next call starts after the previous one finishes).
 - Online shopping: 10,000 orders in a short span; a queue holds the work, services consume at a manageable rate.
 - Benefit: better resilience, components decoupled.
 
@@ -119,6 +120,7 @@ flowchart TD
 
 - HTTP = hypertext transfer protocol, application layer protocol between client and server.
 - Open a website: browser sends a request, server sends a response (detail in the next chapter).
+- Synchronous order flow in sequence: client `POST /orders` to the order service; it calls `GET /consumers/id`, waits for the consumer details; calls `GET /restaurant/id`, waits for the restaurant details; then sends the order response.
 
 ### Broker questions answered
 
@@ -175,6 +177,7 @@ flowchart TD
 - Standard way for applications to communicate over the web using HTTP; rules for requests and responses between clients (browsers, mobile apps) and servers.
 - Browser to server: opening a website sends HTTP requests; an app fetching your account info is also an HTTP API.
 - Figure: client sends request arrow, server (API) returns response arrow; every interaction has this shape.
+- Sequence: client sends `GET /products?category=laptop`, the server processes the request, then replies `200 OK` with a JSON body (id, name, price).
 
 #### How it works: the laptop search
 
@@ -202,6 +205,7 @@ flowchart TD
 - Address through which a client reaches an API; generally a URL, so an HTTP API always has a URL.
 - URL parts in order: `https` protocol, host name (`amazon.com`), collection (`/products`), identifier (product ID).
 - Endpoints are the "doors" or "paths" to the API server; each is a URL for a single function on the required resources.
+- An endpoint is a simple URL that stands for either a collection of objects (`/products`) or a single object (`/products/10`).
 - Predictable: `/customers/` plus ID; orders follow the same pattern.
 - `GET` retrieves details; `DELETE /orders/` plus ID deletes that order.
 
@@ -223,6 +227,7 @@ flowchart TD
 
 - Parts: status code, response headers, optional response body; common body formats JSON and XML.
 - Figure: first digit groups codes: `1xx` informational, `2xx` success, `3xx` redirection, `4xx` client error, `5xx` server error.
+- Decision order (a common way to think about it, not a course rule; real servers may check in a different order): malformed gives `400`; invalid credentials give `401`; not allowed gives `403`; missing resource gives `404`; server failure gives `500`; otherwise `200`, or `201` for a new resource.
 
 | Code | Meaning | Detail |
 | --- | --- | --- |
@@ -255,6 +260,7 @@ flowchart TD
 
 - Requirements (what should it do), Design (what does it look like), Configure (infrastructure), Publish (contract and developer experience), Develop (implement the design), Test (works correctly), Deploy (provide to consumers).
 - Figure shows the move from business requirement to a functioning, documented, tested, deployed API; includes frameworks, servers, storage and cloud.
+- Shape of the figure: Configure (framework, server, storage, cloud) feeds both Publish and Develop; Test hands over to Deploy. In the figure Publish is "create experience for developers", Develop is "implement API based on design", Test is "ensure the API functions correctly" and Deploy is "provide the API to consumers".
 
 ### The bookstore scenario (Python and FastAPI)
 
@@ -349,6 +355,7 @@ flowchart TD
 - Student portal example. Figure: clients (Android app, iPhone app, browser) exchange JSON or XML via HTTP methods with load-balanced app servers (HTTP or HTTPS).
 - Three parts: clients, servers holding resources, representations between them.
 - Flow: browser asks for student 101, server identifies the resource, retrieves from the database (`GET`), may use any verb, returns the response.
+- Request path: client sends `GET /institute/students/101`, the API server identifies the resource (student 101), reads it from the database, and answers `200` with JSON or XML.
 
 #### REST examples
 
@@ -380,6 +387,7 @@ flowchart TD
 
 - Need profile, posts, comments on each post: three kinds of `GET`; with 50 posts the client requests profile, posts, then comments per post.
 - Each request carries overhead: connection handling, processing, latency.
+- REST path: 1 `GET /users/userId` (profile), 2 `GET /users/userId/posts` (posts), 3 `GET /posts/postId/comments` once per post. GraphQL path: one query on `/graphql`, one JSON reply with profile, posts and comments.
 - N plus one problem: one initial request triggers N more (20 posts: profile, posts, then comments per post).
 
 ### GraphQL
@@ -393,6 +401,7 @@ flowchart TD
 - Schema describes types, fields, relationships and operations; data returned as JSON.
 - Example: type `Book` with `title`, `author`, `publishedDate`; `String` is a value type, `ID` the identifier.
 - Steps: 1 server defines schema; 2 client sends operation by HTTP `POST`; 3 server checks query against schema; 4 server returns response.
+- Handling: the client sends an HTTP `POST` with a GraphQL operation; if it is not valid against the schema an error returns and no resolver runs; if valid, resolvers fetch data from databases and services and the JSON response holds only the requested fields.
 - Introspection query describes the schema; the server knows types, field names and field types.
 - Client sends e.g. "books: title, author, published date"; server validates; resolvers (functions that fetch data) fetch it; only requested fields return (no ISBN or price).
 - The server already has a pre-configured schema and checks queries, fields and types against it, then fetches data (publisher or store data may sit in another database).
@@ -421,6 +430,31 @@ flowchart TD
 - Organisation hosts and runs its own server: Apollo Server, GraphQL Java; figure shows Apollo on Lambda behind API Gateway.
 - Managed: less administration, more integrated managed services. Self-managed: you manage the server, greater control and customisation.
 - Control means infrastructure control (use another database instead of DynamoDB, any services).
+
+#### The AWS real example, field by field
+
+- Source cited on the slide: the AWS Architecture Blog article "What to consider when modernizing APIs with GraphQL on AWS".
+- One JSON answer: `data` holds `profile` (`id` `133434as434d`, `name` Ada Lovelace, `username` adal) and `order`, a list of items: upc `1`, Table, price 899, `inStock` true, `shippingEstimate` 50; upc `2`, Couch, price 1299, `inStock` false, `shippingEstimate` 0.
+
+| Part of the answer | Back end that supplies it |
+| --- | --- |
+| `profile` | Amazon DynamoDB (user profiles) |
+| `order` (the order items) | Amazon API Gateway (order service) |
+| `inStock` | AWS Lambda (inventory service) |
+| `price` | Amazon Aurora (pricing) |
+
+- API consumers are front-end clients or other back-end services; they make one request and the GraphQL layer fills each field from its own service.
+- The slide marks the arrows for `inStock` and `price` to Lambda and Aurora, so one order item is assembled from several services.
+
+#### Managed against self-managed, point by point
+
+| Point | Fully managed (AppSync) | Self-managed (Apollo Server on Lambda, GraphQL Java) |
+| --- | --- | --- |
+| Who runs the GraphQL server | The cloud provider | Your organisation |
+| Infrastructure work | Little: no provisioning, availability or scaling to handle | You manage the server |
+| Front door in the AWS example | AppSync itself | Amazon API Gateway, then AWS Lambda running Apollo Server |
+| Control and customisation | Lower | Greater |
+| Team focus | Schema, data sources, resolvers, behaviour | Those, plus operating the server |
 
 #### Further reader questions
 
@@ -463,7 +497,7 @@ flowchart TD
 - Wrong code, such as 200 on a missing student, breaks the meaningful-status guideline.
 - `self.path.rsplit("/", 1)[1]` takes the ID; `urllib` raises on 404.
 - GraphQL demo (`graphql-core` 3.2 or later): "name only" returns `{'user': {'name': 'Asha'}}`, resolvers `['user']`.
-- "nested" returns profile, both posts and comments in one request; resolvers `user, posts, comments, comments`; REST would need 1 + 1 + 2 = 4 requests against 1.
+- "nested" returns profile, both posts and comments in one request; resolvers `user, posts, comments, comments`; REST would need $1 + 1 + 2 = 4$ requests against 1.
 - "mutation" renames to "Asha K" under `mutation`, not `PUT`; "bad field" (`email`) rejected in validation with no resolver run.
 - `ID!` means never null; each field has its own resolver; `graphql_sync` validates then executes.
 - Note: class demo used Strawberry (code-first); `graphql-core` shows schema-first.
@@ -498,6 +532,7 @@ flowchart TD
 - Network carries messages between stubs.
 - Server stub unpacks and passes the call to the server node; the result returns via the server stub and the network to the client stub, which unpacks it for the client node.
 - Figure: steps 1 to 10, down the client, across the network (3), up the server (4, 5), back (6 to 10).
+- Sequence: client node calls a procedure, for example `Add(2, 3)`; client stub sends a packed request message over the network; server stub unpacks the call for the server node; the result goes back to the server stub, a packed reply crosses the network, and the client stub unpacks it so the caller resumes.
 
 ### gRPC
 
@@ -511,6 +546,7 @@ flowchart TD
 - Figure: `Greeter` service with `SayHello`; `HelloRequest` has a string `name`, `HelloReply` a string `message`; `= 1` is the field number in the binary message.
 - `protoc` generates classes and methods to create and parse messages, plus client and server stubs.
 - Defines the API in a language- and platform-neutral way.
+- Flow: `calculator.proto` (the contract) goes to `protoc`, which produces message classes (create and parse messages), a client stub and a server stub; the client can be Python, Ruby or Java, the server C++, Go or Python.
 
 #### The calculator proto file
 
@@ -545,6 +581,7 @@ flowchart TD
 #### When to version an API
 
 - Versioning costs effort for consumers and developers; consider it for a breaking change (client applications fail).
+- The deck takes this list from a HubSpot article on API versioning.
 - Breaking: change request or response format (JSON to XML); change a data type (string to integer); rename a resource; remove resources, properties or methods or change functionality; add a new required field to requests.
 
 #### Semantic versioning
@@ -604,7 +641,7 @@ REST requests = 1 (profile) + 1 (posts) + N (comments per post)
 
 In words: one request each for profile and posts, then one comments request per post; GraphQL needs one query.
 
-- Example: 20 posts gives 1 + 1 + 20 = 22. Demo with 2 posts: 4 REST requests against 1 query.
+- Example: 20 posts gives $1 + 1 + 20 = 22$. Demo with 2 posts: 4 REST requests against 1 query.
 
 ```text
 X.Y.Z = major.minor.patch
@@ -625,6 +662,7 @@ In words: non-negative integers, no leading zeroes, compared part by part as num
 | gRPC languages | 10 or more |
 | Bookstore API | 5 endpoints, 6 book fields |
 | Orders burst example | 10,000 orders in a short span |
+| AWS GraphQL example | `profile` from DynamoDB, `order` from API Gateway, `inStock` from Lambda, `price` from Aurora |
 | Lifecycle | Requirements, Design, Configure, Publish, Develop, Test, Deploy |
 | Local demo accounts | `42` gives balance 1250.5; `99` gives 404 |
 | Student demo | ID 123 exists; POST gives ID 124 |
@@ -647,21 +685,31 @@ Asynchronous API: every arrow passes through a channel.
 
 ```mermaid
 flowchart LR
-  C["Client"] --> Q["Order request queue"]
-  Q --> O["Order service"]
-  O --> B["Broker routes messages"]
-  B --> CS["Consumer service"]
-  B --> RS["Restaurant service"]
-  CS --> R["Reply channels"]
-  RS --> R
-  R --> C
+  C["Client"] -->|"create order"| Q1["Order request channel"]
+  Q1 --> O["Order service"]
+  O -->|"message"| Q2["Consumer request channel"]
+  O -->|"message"| Q3["Restaurant request channel"]
+  Q2 --> CS["Consumer service"]
+  Q3 --> RS["Restaurant service"]
+  CS -->|"reply"| P2["Consumer reply channel"]
+  RS -->|"reply"| P3["Restaurant reply channel"]
+  P2 --> O
+  P3 --> O
+  O -->|"reply"| P1["Client reply channel"]
+  P1 --> C
 ```
 
 API development lifecycle:
 
 ```mermaid
-flowchart LR
-  RQ["Requirements"] --> D["Design"] --> CF["Configure"] --> PB["Publish"] --> DV["Develop"] --> T["Test"] --> DP["Deploy"]
+flowchart TD
+  RQ["Requirements"] --> D["Design"] --> CF["Configure<br/>framework, server, storage, cloud"]
+  CF --> PB["Publish<br/>experience for developers"]
+  CF --> DV["Develop<br/>implement the design"]
+  CF --> T["Test"]
+  DV --> T
+  PB --> DP["Deploy"]
+  T --> DP
 ```
 
 How a GraphQL query is handled:
@@ -687,12 +735,77 @@ flowchart LR
   CST --> CN
 ```
 
+Which HTTP status code a request gets (a common order of thinking, not a course rule):
+
+```mermaid
+flowchart TD
+  R["Request arrives"] --> A{"Well formed?"}
+  A -->|"no"| E400["400 Bad request"]
+  A -->|"yes"| B{"Credentials valid?"}
+  B -->|"no"| E401["401 Unauthorized"]
+  B -->|"yes"| C{"Allowed to access it?"}
+  C -->|"no"| E403["403 Forbidden"]
+  C -->|"yes"| D{"Resource exists?"}
+  D -->|"no"| E404["404 Not found"]
+  D -->|"yes"| F{"Server failure?"}
+  F -->|"yes"| E500["500 Internal server error"]
+  F -->|"no"| OK["200 OK, or 201 Created"]
+```
+
+A REST request path:
+
+```mermaid
+flowchart LR
+  C["Client"] -->|"GET /institute/students/101"| S["API server"]
+  S -->|"identify resource"| R["Student 101"]
+  R -->|"read"| D[("Database")]
+  D -->|"data"| S
+  S -->|"200 and JSON or XML"| C
+```
+
+REST against GraphQL for one screen:
+
+```mermaid
+flowchart TB
+  subgraph REST["REST: 1 + 1 + N requests"]
+    A1["Client"] -->|"1. GET /users/userId"| A2["Profile"]
+    A1 -->|"2. GET /users/userId/posts"| A3["Posts"]
+    A1 -->|"3. comments, once per post"| A4["Comments"]
+  end
+  subgraph GQL["GraphQL: 1 request"]
+    B1["Client"] -->|"one query on /graphql"| B2["GraphQL server"]
+    B2 --> B3["Profile, posts, comments in one reply"]
+  end
+```
+
+Managed or self-managed GraphQL on AWS:
+
+```mermaid
+flowchart LR
+  M{"Who runs the<br/>GraphQL server?"} -->|"provider"| AS["AWS AppSync"]
+  M -->|"you"| AG["API Gateway"] --> AL["Lambda with Apollo Server"]
+  AS --> B["DynamoDB, order service, Lambda inventory, Aurora pricing"]
+  AL --> B
+```
+
+From proto file to stubs:
+
+```mermaid
+flowchart LR
+  P["calculator.proto<br/>the contract"] --> C["protoc"]
+  C --> M["Message classes"]
+  C --> CS["Client stub"]
+  C --> SS["Server stub"]
+  CS --> L1["Client: Python, Ruby, Java"]
+  SS --> L2["Server: C++, Go, Python"]
+```
+
 Which version part goes up:
 
 ```mermaid
 flowchart TD
-  CH["Change to the API"] --> Q1{"Breaks existing clients?"}
-  Q1 -->|"yes"| MA["Major: new X"]
+  CH["Change to the API"] --> Q1{"Can existing clients fail?"}
+  Q1 -->|"yes: format, type, name,<br/>removal, new required field"| MA["Breaking change:<br/>major, new X"]
   Q1 -->|"no"| Q2{"New backward-compatible feature?"}
   Q2 -->|"yes"| MI["Minor: new Y"]
   Q2 -->|"no, bug fix only"| PA["Patch: new Z"]
@@ -731,11 +844,19 @@ flowchart TD
 | --- | --- | --- |
 | Order service | Sends messages, does not wait | Calls each service and waits for all |
 
+| | Fully managed (AppSync) | Self-managed (Apollo, GraphQL Java) |
+| --- | --- | --- |
+| Infrastructure work | Little, no provisioning or scaling | You manage the server |
+| Front door in the AWS example | AppSync itself | API Gateway, then Lambda running Apollo Server |
+| Control and customisation | Lower | Greater |
+| Team focus | Schema, data sources, resolvers, behaviour | Those, plus operating the server |
+
 | REST | GraphQL | Meaning |
 | --- | --- | --- |
 | `GET` | query | Read |
 | `POST`, `PUT`, `PATCH`, `DELETE` | mutation | Change data |
 
+- Choice flow: open to browsers and the public web with request caching gives REST; open and the client picks the data it fetches gives GraphQL; calls between internal services give gRPC.
 - Pick: REST for public API with caching, GraphQL for a mobile screen needing five sources, gRPC for internal microservice calls.
 
 ## Traps and common mistakes
@@ -759,6 +880,8 @@ flowchart TD
 - Versioning every change → version only for breaking changes; use minor and patch for the rest.
 - Comparing versions as text → compare each part as an integer.
 - Changing a proto field number → it identifies the field in the binary message and breaks old clients.
+- Treating the status-code decision order as a course rule → it is a common way to think about the codes; real servers may check in a different order.
+- Reading the lifecycle as a straight line → Configure feeds both Publish and Develop, and Test hands over to Deploy.
 - Calculator proto written with `int` → use `int32` or `int64`, and match `MultiplyResponse`.
 
 ## Likely questions
@@ -808,7 +931,7 @@ Without documentation consumers do not know the URLs, methods, request data or a
 <details>
 <summary><strong>Q7.</strong> What is the N plus one problem and how does GraphQL fix it?</summary>
 
-One request triggers N more (20 posts need 1 + 1 + 20 = 22 REST requests). GraphQL fetches profile, posts and comments in one query.
+One request triggers N more (20 posts need $1 + 1 + 20 = 22$ REST requests). GraphQL fetches profile, posts and comments in one query.
 
 </details>
 
@@ -858,6 +981,20 @@ AppSync, the fully managed option. You give up some control and customisation, s
 <summary><strong>Q14.</strong> Why does the `Divide` demo call fail, and how would real gRPC catch it earlier?</summary>
 
 The server has no `Divide` method. With real gRPC the stub is generated from the same proto file, so a method not in the file is not generated.
+
+</details>
+
+<details>
+<summary><strong>Q15.</strong> In the AWS example, which service supplies the `price` field of an order item, and which supplies `inStock`?</summary>
+
+`price` comes from Amazon Aurora (pricing) and `inStock` from AWS Lambda (inventory service). One GraphQL request hides this from the client.
+
+</details>
+
+<details>
+<summary><strong>Q16.</strong> Why does REST need four endpoints for create, delete, retrieve and update of a project, while GraphQL needs one?</summary>
+
+REST gives each operation its own method and URI, each with a handler. GraphQL has a single `/graphql` endpoint, and the request object says which handler (create, delete, get or update) runs.
 
 </details>
 

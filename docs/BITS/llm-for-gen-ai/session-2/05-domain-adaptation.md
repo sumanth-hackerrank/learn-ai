@@ -39,13 +39,13 @@ A bank wants a model that reads earnings reports well. Training a new model from
 | Term | Plain meaning | Tiny example |
 | --- | --- | --- |
 | Domain | A field with its own vocabulary and facts | Finance, medicine, law, code |
-| D1, D2 | D1 is general pre-training data; D2 is domain data | D1 = web pages, D2 = earnings call transcripts |
+| $D_1$, $D_2$ | $D_1$ is general pre-training data; $D_2$ is domain data | $D_1$ = web pages, $D_2$ = earnings call transcripts |
 | Continued pre-training (CPT) | Keep pre-training an already trained model on new text, with the same next-token objective | Llama 3 8B trained further on 52B finance tokens |
 | Domain pre-training from scratch | Start from random weights and train on D1 and D2 together | BloombergGPT |
 | Catastrophic forgetting | New training overwrites what the model learned before | After finance-only training, the model can no longer answer "who is the Prime Minister of India" |
 | Replay (data mixing) | Mix a share of the original general data into the new data | 25 general sequences in every 100 |
-| Warm-up | Raise the learning rate from near 0 to its peak over the first steps | 0 to 3e-4 over 100 steps |
-| Cosine decay | Lower the learning rate along half a cosine curve, from the peak towards 0 | 3e-4 falling to about 0 by the last step |
+| Warm-up | Raise the learning rate from near 0 to its peak over the first steps | 0 to $3 \times 10^{-4}$ over 100 steps |
+| Cosine decay | Lower the learning rate along half a cosine curve, from the peak towards 0 | $3 \times 10^{-4}$ falling to about 0 by the last step |
 | Re-warm | Raise the learning rate again at the start of CPT, because pre-training ended near 0 | Back to the peak over 50 steps |
 | LoRA / PEFT | Parameter-efficient fine-tuning: freeze the base weights and train small adapter matrices | Covered with fine-tuning |
 
@@ -73,17 +73,17 @@ That drift is catastrophic forgetting. There are three practical brakes. Replay 
 
 FinLLaMA's mix, done by hand. It used 52B finance tokens and 18B general tokens.
 
-1. Total tokens: 52 + 18 = 70B.
-2. Ratio: 52 / 18 = 2.89. So finance : general is about 2.89 : 1, which rounds to 3 : 1.
-3. General share: 18 / 70 = 0.257, or 25.7%. That is the "about 25% replay".
-4. Check the rounding the other way: an exact 3 : 1 split of 70B is 70 / 4 = 17.5B general tokens. The real 18B is close.
-5. In a batch of 128 sequences with 25% replay, 128 x 0.25 = 32 sequences are general text and 96 are finance.
+1. Total tokens: $52 + 18 = 70$B.
+2. Ratio: $52 / 18 = 2.89$. So finance : general is about 2.89 : 1, which rounds to 3 : 1.
+3. General share: $18 / 70 = 0.257$, or 25.7%. That is the "about 25% replay".
+4. Check the rounding the other way: an exact 3 : 1 split of 70B is $70 / 4 = 17.5$B general tokens. The real 18B is close.
+5. In a batch of 128 sequences with 25% replay, $128 \times 0.25 = 32$ sequences are general text and 96 are finance.
 
-Now the learning-rate schedule, with a peak of 3e-4 and 100 warm-up steps over 1,000 steps.
+Now the learning-rate schedule, with a peak of $3 \times 10^{-4}$ and 100 warm-up steps over 1,000 steps.
 
-6. Warm-up is a straight line: at step 49 the rate is 3e-4 x (49 + 1) / 100 = 1.5e-4, half the peak.
-7. Cosine decay starts at step 100. Progress is (step - 100) / (1000 - 100). At step 550 progress is 450 / 900 = 0.5, and the rate is 3e-4 x 0.5 x (1 + cos(0.5 x pi)) = 3e-4 x 0.5 x 1 = 1.5e-4.
-8. At the last step progress is almost 1 and cos(pi) = -1, so the rate is almost 0.
+6. Warm-up is a straight line: at step 49 the rate is $3 \times 10^{-4} \times (49 + 1) / 100 = 1.5 \times 10^{-4}$, half the peak.
+7. Cosine decay starts at step 100. Progress is $(\text{step} - 100) / (1000 - 100)$. At step 550 progress is $450 / 900 = 0.5$, and the rate is $3 \times 10^{-4} \times 0.5 \times (1 + \cos(0.5\pi)) = 3 \times 10^{-4} \times 0.5 \times 1 = 1.5 \times 10^{-4}$.
+8. At the last step progress is almost 1 and $\cos(\pi) = -1$, so the rate is almost 0.
 
 In words: the mix is a share of tokens, and the schedule is a ramp up followed by a smooth slide down to nearly zero. Both numbers are reproduced by the code below.
 
@@ -361,7 +361,7 @@ B + 25% replay, low peak LR        loss A = 1.419  loss B = 1.549
 - **B only, re-warm + cosine.** Loss on A is 4.856. The decaying schedule makes later steps smaller, so it forgets less than a flat rate, but a schedule alone does not save the old skill.
 - **5% replay.** Loss on A falls to 1.410, while B reaches 1.270, almost as good as the 1.266 without replay. Six sequences of A in every batch of 128 removed most of the damage.
 - **25% replay.** Loss on A is 1.200, close to the original 1.151. B pays a little: 1.287 instead of 1.266. This is the trade-off in numbers.
-- **25% replay, low peak LR (3e-4).** B learns much worse (1.549), and A is not better protected (1.419 against 1.200). A lower rate did not buy safety here.
+- **25% replay, low peak LR ($3 \times 10^{-4}$).** B learns much worse (1.549), and A is not better protected (1.419 against 1.200). A lower rate did not buy safety here.
 
 The surprising result is the last line. One would expect a gentler rate to forget less. With replay in the batch, a ten times smaller rate both learned B worse and kept A worse than the full rate. A plausible reading, not tested here, is that the low rate never moves far enough to fit A and B at the same time. Measure it on your own data before choosing a low rate "to be safe".
 
@@ -420,11 +420,11 @@ lr at the end of pre-training is 0.0003% of the peak
 mean lr over the CPT stage 1.51e-04, without re-warming it would stay at 9.14e-10
 ```
 
-**Reading the output.** Step 49 prints 1.50e-04 and step 550 prints 1.50e-04, the two hand-computed values from the worked example. Step 999 is 9.14e-10: pre-training ends at 0.0003% of the peak. At step 1000 CPT starts and the rate climbs back to 3.00e-04 by step 1049, then decays again to 3.66e-09. Without the re-warm, CPT would run at 9.14e-10 the whole time, about 165,000 times lower than the mean CPT rate of 1.51e-04, and the model would learn almost nothing from D2. If step 1000 printed a value near 9e-10, the re-warm would be missing.
+**Reading the output.** Step 49 prints $1.50 \times 10^{-4}$ and step 550 prints $1.50 \times 10^{-4}$, the two hand-computed values from the worked example. Step 999 is $9.14 \times 10^{-10}$: pre-training ends at 0.0003% of the peak. At step 1000 CPT starts and the rate climbs back to $3.00 \times 10^{-4}$ by step 1049, then decays again to $3.66 \times 10^{-9}$. Without the re-warm, CPT would run at $9.14 \times 10^{-10}$ the whole time, about 165,000 times lower than the mean CPT rate of $1.51 \times 10^{-4}$, and the model would learn almost nothing from D2. If step 1000 printed a value near $9 \times 10^{-10}$, the re-warm would be missing.
 
 **Line by line.**
 
-- `warm = peak * (t + 1) / warmup` is the straight-line ramp. The `+ 1` makes step 0 a small positive rate instead of exactly 0.
+- `warm = peak * (t + 1) / warmup` is the straight-line ramp. The $+ 1$ makes step 0 a small positive rate instead of exactly 0.
 - `np.clip((t - warmup) / (steps - warmup), 0, 1)` is the decay progress, 0 at the end of warm-up and 1 at the last step.
 - `floor + (peak - floor) * 0.5 * (1 + np.cos(np.pi * progress))` is cosine decay. In words: the rate starts at the peak, falls slowly, then fast in the middle, then slowly again as it approaches the floor.
 - `np.concatenate([pre, cpt])` glues the two schedules, which is exactly what "repeat the original schedule" means.
@@ -438,39 +438,39 @@ Two labs, one for each brake that the code measured. Move the replay share and w
 **What each control does.**
 
 - **replay share** sets the share of each batch of 128 taken from language A: 0%, 2%, 5%, 10%, 25% or 50%.
-- **peak learning rate** picks the full peak, 3e-3, or the low one, 3e-4.
+- **peak learning rate** picks the full peak, $3 \times 10^{-3}$, or the low one, $3 \times 10^{-4}$.
 - **schedule** picks re-warm plus cosine decay, or a flat rate at the peak.
 
 The lab shows real runs of the experiment above: the same model, data and seeds, rerun at six replay shares, two peaks and two schedules (24 runs). The five settings in the code's output reproduce its printed losses exactly.
 
 **Try it yourself.**
 
-1. Leave the defaults: 5% replay, peak 3e-3, re-warm plus cosine. Loss on A is 1.410 and loss on B is 1.270, the numbers printed above. Now set replay to 0%: loss on A jumps to 4.856. Set it to 2%: only 3 sequences in 128 come from A, and loss on A is already down to 1.622. Most of the protection comes from the first few replayed sequences.
-2. Set replay to 25% and switch the peak between 3e-3 and 3e-4. At the full peak loss on A is 1.200 and loss on B 1.287; at the low peak they are 1.419 and 1.549, worse on both. Now set replay to 0% and switch again: the low peak gives 2.649 on A against 4.856. A low rate does protect a model trained without replay, but once replay is in the batch it only slows learning.
+1. Leave the defaults: 5% replay, peak $3 \times 10^{-3}$, re-warm plus cosine. Loss on A is 1.410 and loss on B is 1.270, the numbers printed above. Now set replay to 0%: loss on A jumps to 4.856. Set it to 2%: only 3 sequences in 128 come from A, and loss on A is already down to 1.622. Most of the protection comes from the first few replayed sequences.
+2. Set replay to 25% and switch the peak between $3 \times 10^{-3}$ and $3 \times 10^{-4}$. At the full peak loss on A is 1.200 and loss on B 1.287; at the low peak they are 1.419 and 1.549, worse on both. Now set replay to 0% and switch again: the low peak gives 2.649 on A against 4.856. A low rate does protect a model trained without replay, but once replay is in the batch it only slows learning.
 3. Set the schedule to flat with 0% replay: loss on A is 6.296, the worst row in the output. Now move replay to 5%: loss on A is 1.361, slightly better than the 1.410 with cosine, while loss on B is 1.288 against 1.270. With replay present, the schedule matters much less than the replay itself on this toy problem. This setting was not in the chapter's code; it comes from the same experiment rerun.
 
 <BitsCptScheduleLab />
 
 **What each control does.**
 
-- **peak** sets the pre-training peak learning rate: 1.00e-04, 3.00e-04 or 1.00e-03.
+- **peak** sets the pre-training peak learning rate: $1.00 \times 10^{-4}$, $3.00 \times 10^{-4}$ or $1.00 \times 10^{-3}$.
 - **warm-up** sets the pre-training warm-up length, from 10 to 500 steps.
 - **re-warm for CPT** turns the CPT warm-up and decay on; unticked, CPT keeps the last pre-training rate.
-- **CPT peak** sets the peak of the re-warm: 1.00e-04, 3.00e-04 or 1.00e-03.
+- **CPT peak** sets the peak of the re-warm: $1.00 \times 10^{-4}$, $3.00 \times 10^{-4}$ or $1.00 \times 10^{-3}$.
 - **CPT warm-up** sets the CPT warm-up length, from 10 to 250 steps.
 - **inspect step** moves the marker along all 1,500 steps and reads the rate there.
 
 **Try it yourself.**
 
-1. Leave the defaults (peak 3.00e-04, warm-up 100, CPT warm-up 50). The marker at step 49 reads 1.50e-04. Move it to step 550: 1.50e-04 again, and to step 999: 9.14e-10. These are the worked example's values and the code's printed schedule.
-2. Untick re-warm for CPT. The mean over CPT drops from 1.51e-04 to 9.14e-10, the same 165,000-fold gap the code printed: the model would barely move on the domain data.
-3. Tick re-warm again and set the CPT peak to 1.00e-04. Step 1049 now reads 1.00e-04 and the mean over CPT is 5.02e-05, a third of the default. That is the gentler trade-off: less forgetting per step, but in the replay lab a low peak also learned B worse.
+1. Leave the defaults (peak $3.00 \times 10^{-4}$, warm-up 100, CPT warm-up 50). The marker at step 49 reads $1.50 \times 10^{-4}$. Move it to step 550: $1.50 \times 10^{-4}$ again, and to step 999: $9.14 \times 10^{-10}$. These are the worked example's values and the code's printed schedule.
+2. Untick re-warm for CPT. The mean over CPT drops from $1.51 \times 10^{-4}$ to $9.14 \times 10^{-10}$, the same 165,000-fold gap the code printed: the model would barely move on the domain data.
+3. Tick re-warm again and set the CPT peak to $1.00 \times 10^{-4}$. Step 1049 now reads $1.00 \times 10^{-4}$ and the mean over CPT is $5.02 \times 10^{-5}$, a third of the default. That is the gentler trade-off: less forgetting per step, but in the replay lab a low peak also learned B worse.
 
 ## Common mistakes
 
 - **Calling every domain model "fine-tuned".** It feels natural because the weights start from a trained model. CPT is still pre-training: same objective, unlabelled text, no new layers. Fine-tuning comes later and usually uses labelled examples.
 - **Continuing on domain text only.** The domain is what you care about, so mixing in general text feels wasteful. The experiment above shows loss on the old data going from 1.151 to 6.296 without replay. Keep at least about 5% general data and measure general skill after the run.
-- **Starting CPT with the learning rate where pre-training left it.** It feels safe to "carry on". The rate ended near 0 (9.14e-10 in the schedule above), so the model barely learns D2. Re-warm to the peak, then re-decay.
+- **Starting CPT with the learning rate where pre-training left it.** It feels safe to "carry on". The rate ended near 0 ($9.14 \times 10^{-10}$ in the schedule above), so the model barely learns D2. Re-warm to the peak, then re-decay.
 - **Choosing a low learning rate instead of replay to avoid forgetting.** Smaller steps sound safer. In the experiment, a ten times smaller rate learned B worse and still forgot more than full rate with 25% replay. Use replay as the main brake.
 - **Training from scratch because the domain matters.** Owning the whole model is tempting. Unless you have a corpus in the hundreds of billions of tokens and the budget, CPT on open weights gives a domain model for a small fraction of the tokens.
 
@@ -486,14 +486,14 @@ Continued pre-training. 20B tokens is far too little to train a good model from 
 <details>
 <summary><strong>Q2 (Easy).</strong> FinLLaMA used 52B finance and 18B general tokens. What percentage of its CPT tokens was replay?</summary>
 
-18 / (52 + 18) = 18 / 70 = 25.7%. That is the "about 25%" replay, and the ratio 52 / 18 = 2.89 is the "about 3 : 1".
+$18 / (52 + 18) = 18 / 70 = 25.7$%. That is the "about 25%" replay, and the ratio $52 / 18 = 2.89$ is the "about 3 : 1".
 
 </details>
 
 <details>
 <summary><strong>Q3 (Medium).</strong> A model finishes pre-training with a cosine schedule. You start CPT and keep its final learning rate. What happens, and what should you do?</summary>
 
-Almost nothing is learned. The cosine schedule ends near 0 (in the printed schedule, 9.14e-10, or 0.0003% of the peak), so each update barely moves the weights. Re-warm the learning rate back to the peak over a short warm-up, decay it again, and add replay to control the extra forgetting a high rate causes.
+Almost nothing is learned. The cosine schedule ends near 0 (in the printed schedule, $9.14 \times 10^{-10}$, or 0.0003% of the peak), so each update barely moves the weights. Re-warm the learning rate back to the peak over a short warm-up, decay it again, and add replay to control the extra forgetting a high rate causes.
 
 </details>
 

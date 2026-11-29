@@ -12,7 +12,7 @@ import Infographic from '@site/src/components/Infographic';
 
 > **Source:** BITS AIMLCZG536, Module 2 (Pre-training and fine-tuning)
 
-**In one line.** LoRA freezes the weight matrix W and learns its change as the product of two thin matrices B and A, so a 4096 x 4096 update of 16,777,216 numbers becomes 65,536 at rank 8.
+**In one line.** LoRA freezes the weight matrix $W$ and learns its change as the product of two thin matrices $B$ and $A$, so a $4096 \times 4096$ update of 16,777,216 numbers becomes 65,536 at rank 8.
 
 :::tip Before you start
 
@@ -22,9 +22,9 @@ import Infographic from '@site/src/components/Infographic';
 
 Reading time: about 40 minutes. After this chapter you can:
 
-- write the LoRA forward pass h = Wx + (alpha / r) B A x and say which parts are trained;
-- compute the number of trainable parameters for a given d and rank r;
-- explain why B starts at zero, what alpha does, and how many adapters can share one base model.
+- write the LoRA forward pass $h = Wx + (\alpha / r)\, B A x$ and say which parts are trained;
+- compute the number of trainable parameters for a given $d$ and rank $r$;
+- explain why $B$ starts at zero, what $\alpha$ does, and how many adapters can share one base model.
 
 :::
 
@@ -36,13 +36,13 @@ A school photo of a class is a big grid of numbers. A teacher who only wants to 
 
 | Term | Plain meaning | Tiny example |
 | --- | --- | --- |
-| LoRA | Low-Rank Adaptation: learn the weight change as a product of two thin matrices | B is d x r, A is r x k |
-| Weight update ΔW | The change fine-tuning makes to a weight matrix W | W after training = W + ΔW |
-| Rank | The number of independent rows a matrix really has | The 3 x 3 matrix with rows 10 20 30, 20 40 60, 5 10 15 has rank 1 |
-| r (LoRA rank) | The inner size of the two thin matrices; a hyperparameter | r = 8 |
-| alpha | A scaling constant for how strongly the LoRA path contributes | alpha = 16 |
-| Frozen | Not updated by training | W |
-| Reparameterisation | Writing the same quantity in a different, smaller form | ΔW = B A |
+| LoRA | Low-Rank Adaptation: learn the weight change as a product of two thin matrices | $B$ is $d \times r$, $A$ is $r \times k$ |
+| Weight update $\Delta W$ | The change fine-tuning makes to a weight matrix $W$ | $W$ after training $= W + \Delta W$ |
+| Rank | The number of independent rows a matrix really has | The $3 \times 3$ matrix with rows 10 20 30, 20 40 60, 5 10 15 has rank 1 |
+| $r$ (LoRA rank) | The inner size of the two thin matrices; a hyperparameter | $r = 8$ |
+| $\alpha$ (alpha) | A scaling constant for how strongly the LoRA path contributes | $\alpha = 16$ |
+| Frozen | Not updated by training | $W$ |
+| Reparameterisation | Writing the same quantity in a different, smaller form | $\Delta W = BA$ |
 | Multi-tenant serving | One base model serving many tasks, each with its own adapter | Adapter 1 for task 1, adapter 2 for task 2 |
 | PCA and SVD | Methods that approximate a big matrix by a few directions | Keep the top singular values |
 
@@ -67,46 +67,46 @@ flowchart LR
 
 ## The idea in plain words
 
-Ordinary fine-tuning changes a weight matrix W into W + ΔW. The change ΔW has the same shape as W, so storing and training it costs as much as W itself. LoRA makes a bet, supported by experiments: the change needed for one task has a simple structure, a low rank. A matrix of low rank can be written as two thin matrices multiplied together. So we freeze W, and we train only the two thin matrices.
+Ordinary fine-tuning changes a weight matrix $W$ into $W + \Delta W$. The change $\Delta W$ has the same shape as $W$, so storing and training it costs as much as $W$ itself. LoRA makes a bet, supported by experiments: the change needed for one task has a simple structure, a low rank. A matrix of low rank can be written as two thin matrices multiplied together. So we freeze $W$, and we train only the two thin matrices.
 
 Nothing is removed from the model. The output is the old output plus a small learned correction, and the correction is cheap to store because it is thin.
 
 ## Worked example, step by step
 
-First, the regular update with tiny numbers. Let W = [[1, 2], [3, 4]] and x = (1, 1).
+First, the regular update with tiny numbers. Let $W = \begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}$ and $x = (1, 1)$.
 
-1. Forward pass: Wx = (1 + 2, 3 + 4) = (3, 7).
-2. After backpropagation suppose the update is ΔW = [[0.1, 0], [0, -0.2]], so the new weights are W + ΔW = [[1.1, 2], [3, 3.8]].
-3. Next forward pass: (W + ΔW)x = (1.1 + 2, 3 + 3.8) = (3.1, 6.8).
-4. Split into two paths: Wx = (3, 7) and ΔWx = (0.1, -0.2). The sum is (3.1, 6.8). Same answer. In words: the output is the frozen path plus an update path.
+1. Forward pass: $Wx = (1 + 2,\ 3 + 4) = (3, 7)$.
+2. After backpropagation suppose the update is $\Delta W = \begin{bmatrix} 0.1 & 0 \\ 0 & -0.2 \end{bmatrix}$, so the new weights are $W + \Delta W = \begin{bmatrix} 1.1 & 2 \\ 3 & 3.8 \end{bmatrix}$.
+3. Next forward pass: $(W + \Delta W)x = (1.1 + 2,\ 3 + 3.8) = (3.1, 6.8)$.
+4. Split into two paths: $Wx = (3, 7)$ and $\Delta W x = (0.1, -0.2)$. The sum is $(3.1, 6.8)$. Same answer. In words: the output is the frozen path plus an update path.
 
 Now the low-rank idea. Take the matrix with rows (10, 20, 30), (20, 40, 60), (5, 10, 15).
 
-5. Row 2 is 2 times row 1. Row 3 is 0.5 times row 1. Only one row carries information, so the rank is 1.
-6. Store it as a column (1, 2, 0.5) times a row (10, 20, 30). That is 3 + 3 = 6 numbers instead of 9.
-7. Check with x = (1, 0, 2). The full matrix gives (10 + 60, 20 + 120, 5 + 30) = (70, 140, 35). The factored form first computes the row times x: 10 + 60 = 70, then multiplies by the column: (70, 140, 35). Same result.
+5. Row 2 is $2 \times$ row 1. Row 3 is $0.5 \times$ row 1. Only one row carries information, so the rank is 1.
+6. Store it as a column $(1, 2, 0.5)$ times a row $(10, 20, 30)$. That is $3 + 3 = 6$ numbers instead of 9.
+7. Check with $x = (1, 0, 2)$. The full matrix gives $(10 + 60,\ 20 + 120,\ 5 + 30) = (70, 140, 35)$. The factored form first computes the row times $x$: $10 + 60 = 70$, then multiplies by the column: $(70, 140, 35)$. Same result.
 
 Now the size saving at a realistic scale.
 
-8. W is 4096 x 4096: 4096 x 4096 = 16,777,216 numbers.
-9. With rank r = 8, B is 4096 x 8 and A is 8 x 4096. That is 32,768 + 32,768 = 65,536 numbers.
-10. Share: 65,536 / 16,777,216 = 0.39%, a reduction of 99.61%.
+8. $W$ is $4096 \times 4096$: $4096 \times 4096 = 16\,777\,216$ numbers.
+9. With rank $r = 8$, $B$ is $4096 \times 8$ and $A$ is $8 \times 4096$. That is $32\,768 + 32\,768 = 65\,536$ numbers.
+10. Share: $65\,536 / 16\,777\,216 = 0.39\%$, a reduction of 99.61%.
 
-Finally the scale. With r = 2 and alpha = 4, alpha / r = 2.
+Finally the scale. With $r = 2$ and $\alpha = 4$, $\alpha / r = 2$.
 
-11. Output = Wx + 2 x B A x. When B is all zeros, B A x is zero, so the output is exactly Wx.
+11. Output $= Wx + 2 \times BAx$. When $B$ is all zeros, $BAx$ is zero, so the output is exactly $Wx$.
 
 In words: LoRA adds a thin, scaled correction path to the frozen path, and the correction starts at zero.
 
 ## Regular fine-tuning, mathematically
 
-- Before LoRA, look at what happens in regular fine-tuning. Run a forward pass, then a backward pass, in a classical neural network. Apply the input x. With the pre-trained weights W the output, here an embedding, is h = Wx. This is the classical neural network equation: input multiplied by weights.
-- Then we train. Backpropagation gives the weight update. The gradient-descent rule is: the new weight is the old weight plus ΔW, where ΔW is the negative of the learning rate times the partial derivative of the loss with respect to each weight.
-- Slide 14 writes this as ΔW = α(−∇L_W) and W' = W + ΔW. The notation ΔW only simplifies the writing: it is the learning rate times the negative partial derivative of the loss with respect to the weight.
-- The next forward pass uses the updated weight W' = W + ΔW, not W. So h = (W + ΔW)x, which opens up to Wx + ΔWx.
-- Take-away: in every forward pass, h is the original Wx plus ΔWx. You can think of two paths. The input goes to the pre-trained weights and gives Wx. The same input goes to the update and gives ΔWx.
-- Slide 14 states the problem: W is huge, for example 4096 x 4096, and the update ΔW has the same size. Training W directly is full fine-tuning.
-- ΔW has the same size as W. We have separated the two paths: W is fixed, while ΔW changes in every fine-tuning iteration. In regular fine-tuning the size of ΔW is the same as the size of W.
+- Before LoRA, look at what happens in regular fine-tuning. Run a forward pass, then a backward pass, in a classical neural network. Apply the input $x$. With the pre-trained weights $W$ the output, here an embedding, is $h = Wx$. This is the classical neural network equation: input multiplied by weights.
+- Then we train. Backpropagation gives the weight update. The gradient-descent rule is: the new weight is the old weight plus $\Delta W$, where $\Delta W$ is the negative of the learning rate times the partial derivative of the loss with respect to each weight.
+- Write this as $\Delta W = \alpha(-\nabla L_W)$ and $W' = W + \Delta W$. The notation $\Delta W$ only simplifies the writing: it is the learning rate times the negative partial derivative of the loss with respect to the weight.
+- The next forward pass uses the updated weight $W' = W + \Delta W$, not $W$. So $h = (W + \Delta W)x$, which opens up to $Wx + \Delta W x$.
+- Take-away: in every forward pass, $h$ is the original $Wx$ plus $\Delta W x$. You can think of two paths. The input goes to the pre-trained weights and gives $Wx$. The same input goes to the update and gives $\Delta W x$.
+- The problem: $W$ is huge, for example $4096 \times 4096$, and the update $\Delta W$ has the same size. Training W directly is full fine-tuning.
+- $\Delta W$ has the same size as $W$. We have separated the two paths: $W$ is fixed, while $\Delta W$ changes in every fine-tuning iteration. In regular fine-tuning the size of $\Delta W$ is the same as the size of $W$.
 
 <Infographic
   src="/img/bits-llm/s3-s14-1.png"
@@ -124,14 +124,14 @@ flowchart TB
 ```
 
 :::note Added for this site
-Training updates are applied to the weights one step at a time, so ΔW is the sum of all steps taken so far. Writing h = Wx + ΔWx is exact after any number of steps: it is the same network, with the weight matrix split into the original part and the accumulated change. The split gives the same output; it does not approximate anything yet. The approximation begins in the next step, when ΔW is restricted to a low-rank form.
+Training updates are applied to the weights one step at a time, so $\Delta W$ is the sum of all steps taken so far. Writing $h = Wx + \Delta W x$ is exact after any number of steps: it is the same network, with the weight matrix split into the original part and the accumulated change. The split gives the same output; it does not approximate anything yet. The approximation begins in the next step, when $\Delta W$ is restricted to a low-rank form.
 :::
 
 ## The second idea: low rank
 
 - Look at this matrix: 10, 20, 30; 20, 40, 60; 5, 10, 15. The rows are linearly dependent: rows 2 and 3 are multiples of row 1.
 - The rank of a matrix is the number of independent rows. Here the rank is one, because the useful information is in only one row. The other rows follow from it by a simple operation.
-- Slide 15 lists it: storing this matrix takes nine numbers, but looking closer, row 2 is exactly 2 times row 1 and row 3 is exactly 0.5 times row 1. There is only one unique row of information, (10, 20, 30). The matrix is 3 x 3, but the rows are dependent, so its rank is 1.
+- Storing this matrix takes nine numbers, but looking closer, row 2 is exactly $2 \times$ row 1 and row 3 is exactly $0.5 \times$ row 1. There is only one unique row of information, $(10, 20, 30)$. The matrix is $3 \times 3$, but the rows are dependent, so its rank is 1.
 - LoRA exploits this. It is related to principal component analysis (PCA) and singular value decomposition (SVD), where a high-dimensional matrix or dataset is approximated by a lower-dimensional representation. Those methods reduce a high-dimensional matrix to a low-dimensional one because the low-dimensional values contain the needed information.
 
 <Infographic
@@ -154,19 +154,19 @@ flowchart LR
 
 ## The LoRA decomposition
 
-- In the second path, we have a huge ΔW. LoRA divides it into two smaller matrices, B and A.
-- Matrix B is initialised with zeros. Matrix A is initialised with normally distributed random numbers.
-- The sizes follow the slide. The pre-trained weight is a matrix of size d x k. The update is ΔW = B A, where B is d x r and A is r x k. (The slide writes the same thing as two matrices W_A and W_B.)
-- A is the down projection: it maps the input from k numbers to r. B is the up projection: it maps r numbers back to d.
-- The very large matrix of size d x k is replaced by two matrices of sizes d x r and r x k. Here r is a very small number, so the matrix size shrinks.
-- The forward pass becomes h = Wx + ΔWx, where ΔW is now the matrix product of the two smaller matrices.
-- For an example: the original weight matrix W is huge, and ΔW has the same size, so that many parameters need updating. Now r is a hyperparameter (a setting you choose, not learned), called the LoRA rank, say 8. The sizes of A and B follow from r. Count the entries of the two small matrices: this is the number of parameters you update.
+- In the second path, we have a huge $\Delta W$. LoRA divides it into two smaller matrices, $B$ and $A$.
+- Matrix $B$ is initialised with zeros. Matrix $A$ is initialised with normally distributed random numbers.
+- The sizes follow the slide. The pre-trained weight is a matrix of size $d \times k$. The update is $\Delta W = BA$, where $B$ is $d \times r$ and $A$ is $r \times k$. (The slide writes the same thing as two matrices $W_A$ and $W_B$.)
+- $A$ is the down projection: it maps the input from $k$ numbers to $r$. $B$ is the up projection: it maps $r$ numbers back to $d$.
+- The very large matrix of size $d \times k$ is replaced by two matrices of sizes $d \times r$ and $r \times k$. Here $r$ is a very small number, so the matrix size shrinks.
+- The forward pass becomes $h = Wx + \Delta W x$, where $\Delta W$ is now the matrix product of the two smaller matrices.
+- For an example: the original weight matrix $W$ is huge, and $\Delta W$ has the same size, so that many parameters need updating. Now $r$ is a hyperparameter (a setting you choose, not learned), called the LoRA rank, say 8. The sizes of $A$ and $B$ follow from $r$. Count the entries of the two small matrices: this is the number of parameters you update.
 - You see a reduction in the number of parameters of 99.88%.
-- The two matrices are called the LoRA adapter, and A and B are the LoRA weights.
-- Multiplying B (d x r) by A (r x k) gives back a matrix of size d x k. We return to the original size. That is the trick: two smaller matrices, but the product has the full shape. We change only the weights of those two smaller matrices.
+- The two matrices are called the LoRA adapter, and $A$ and $B$ are the LoRA weights.
+- Multiplying $B$ ($d \times r$) by $A$ ($r \times k$) gives back a matrix of size $d \times k$. We return to the original size. That is the trick: two smaller matrices, but the product has the full shape. We change only the weights of those two smaller matrices.
 
 :::note Correction
-The 99.88% figure was worked out on a whiteboard example whose matrix size is not recoverable from the recording. For a square matrix of side d the reduction is 1 - 2r / d. At d = 4096 and r = 8 it is 99.61%, and 99.88% needs a side of about 13,300. The next code block prints 99.61% for 4096.
+The 99.88% figure was worked out on a whiteboard example whose matrix size is not recoverable from the recording. For a square matrix of side $d$ the reduction is $1 - 2r / d$. At $d = 4096$ and $r = 8$ it is 99.61%, and 99.88% needs a side of about 13,300. The next code block prints 99.61% for 4096.
 :::
 
 <Infographic
@@ -177,12 +177,12 @@ The 99.88% figure was worked out on a whiteboard example whose matrix size is no
 
 ## How a LoRA fine-tuning step works
 
-- Create the two smaller matrices A and B with the initialisation above. Because B is zero, the LoRA path is zero at the start of training. The model behaves exactly like the original pre-trained model.
-- Wherever you attach the LoRA adapter, you must say which layers get one. In the forward pass there is the frozen path. There is another path, the LoRA path. Rather than Wx + ΔWx, we compute Wx plus B A x, the two smaller matrices multiplied by x.
-- Additionally we introduce two constants. Both are hyperparameters. r controls the rank, the LoRA rank. alpha is a scaling constant: how much importance the updated weights get in the final output.
-- In the backward pass, gradients run through both paths, but only A and B are optimised. The pre-trained weights stay frozen. A and B are very small compared with the entire W.
+- Create the two smaller matrices $A$ and $B$ with the initialisation above. Because $B$ is zero, the LoRA path is zero at the start of training. The model behaves exactly like the original pre-trained model.
+- Wherever you attach the LoRA adapter, you must say which layers get one. In the forward pass there is the frozen path. There is another path, the LoRA path. Rather than $Wx + \Delta W x$, we compute $Wx$ plus $BAx$, the two smaller matrices multiplied by $x$.
+- Additionally we introduce two constants. Both are hyperparameters. $r$ controls the rank, the LoRA rank. $\alpha$ (alpha) is a scaling constant: how much importance the updated weights get in the final output.
+- In the backward pass, gradients run through both paths, but only $A$ and $B$ are optimised. The pre-trained weights stay frozen. $A$ and $B$ are very small compared with the entire $W$.
 - The idea began as a theoretical, mathematical concept: such a large matrix can be decomposed into two smaller matrices whose multiplication gives it back. It was a mathematical trick.
-- Sizes check: B is d x r and A is r x k, so B A is d x k, the size of ΔW.
+- Sizes check: $B$ is $d \times r$ and $A$ is $r \times k$, so $BA$ is $d \times k$, the size of $\Delta W$.
 
 ```mermaid
 flowchart TB
@@ -205,7 +205,7 @@ flowchart TB
 - The adapter can be per layer. It can also be per task. That is multi-tenant LoRA. Suppose you have N different tasks to fine-tune for.
 - Either you create N fully fine-tuned models, or you take one base model and N different LoRA adapters: adapter 1 for task 1, adapter 2 for task 2. For each task you fine-tune only the smaller LoRA matrices.
 - This has become very popular, and you will see many LoRA adapters published.
-- In slide 19, one frozen W0 with B1 A1 gives task 1, and the same W0 with B2 A2 gives task 2.
+- One frozen $W_0$ with $B_1 A_1$ gives task 1, and the same $W_0$ with $B_2 A_2$ gives task 2.
 
 <Infographic
   src="/img/bits-llm/s3-s19-1.png"
@@ -226,51 +226,51 @@ flowchart TB
 ## Question: are we adding parameters or removing them?
 
 - The question: does LoRA reduce the initial weights of the model, or is it just an addition that removes none of the original weights?
-- The answer is in the maths. We created two different terms mathematically: the first path, which is frozen, and the second path, ΔW. The reason for the name reparameterisation is that one equation is rewritten as two paths.
-- We are not adding anything in the equation itself. The first path is frozen. The second part is ΔW, which came out of the mathematics, and its size equals W. To shrink it, use a linear algebra trick, and with that trick ΔW is replaced by two small matrices.
-- Looked at as parameters, yes, two new matrices A and B are added, and their product is equivalent to ΔW. So the model is not shrinking: the frozen weights stay, and the new matrices come on top of them.
-- The comparison to make is not against the model size but against what you train. Training a 1024 x 1024 layer means 1024 x 1024 numbers. With a small rank the trained part is only a few thousand numbers. The number of parameters in the model increases a little, but the frozen weights are neither trained nor updated.
-- You do not change the model size or the pre-trained weights: you are fine-tuning, and you do not want to change them. The maths divides the original path into two terms, ΔW is split into B and A, and those two matrices are inserted.
+- The answer is in the maths. We created two different terms mathematically: the first path, which is frozen, and the second path, $\Delta W$. The reason for the name reparameterisation is that one equation is rewritten as two paths.
+- We are not adding anything in the equation itself. The first path is frozen. The second part is $\Delta W$, which came out of the mathematics, and its size equals $W$. To shrink it, use a linear algebra trick, and with that trick $\Delta W$ is replaced by two small matrices.
+- Looked at as parameters, yes, two new matrices $A$ and $B$ are added, and their product is equivalent to $\Delta W$. So the model is not shrinking: the frozen weights stay, and the new matrices come on top of them.
+- The comparison to make is not against the model size but against what you train. Training a $1024 \times 1024$ layer means $1024 \times 1024$ numbers. With a small rank the trained part is only a few thousand numbers. The number of parameters in the model increases a little, but the frozen weights are neither trained nor updated.
+- You do not change the model size or the pre-trained weights: you are fine-tuning, and you do not want to change them. The maths divides the original path into two terms, $\Delta W$ is split into $B$ and $A$, and those two matrices are inserted.
 
 ## Question: is the PCA reasoning a proof?
 
 - The PCA story is an intuition. PCA reduces the dimension of a large matrix by keeping the top eigenvectors (the main directions), which hold most of its information. The same concept is used here: reduce the matrix to a lower rank.
-- That is why the adapters are called low-rank adapters. They mimic ΔW.
+- That is why the adapters are called low-rank adapters. They mimic $\Delta W$.
 - The training itself is empirical: the matrices are learned by backpropagation, and the result has been shown to match.
 
 ## Question: do A and B learn at the same time?
 
-- Both matrices are updated in the same optimiser step. It does not matter whether the initialisation is zero or random, because the output uses B times A.
+- Both matrices are updated in the same optimiser step. It does not matter whether the initialisation is zero or random, because the output uses $B$ times $A$.
 - Even a random initialisation can produce zeros, and the update goes on.
 
 :::note Correction
-Both matrices are in the optimiser from the first step, but at the very first step only B receives a non-zero gradient. The gradient of A is proportional to B, and B is zero. So A starts to move from step 2. The second code block prints this: gradient norm of B 2.2865 and of A 0.0000 at step 1, and of A 2.5562 at step 2.
+Both matrices are in the optimiser from the first step, but at the very first step only $B$ receives a non-zero gradient. The gradient of $A$ is proportional to $B$, and $B$ is zero. So $A$ starts to move from step 2. The second code block prints this: gradient norm of $B$ 2.2865 and of $A$ 0.0000 at step 1, and of $A$ 2.5562 at step 2.
 :::
 
 ## Question: why alpha, when there is already a learning rate?
 
-- The learning rate scales each optimiser step. Alpha is different: it is a scaling constant on the LoRA path in the forward pass, found empirically in the paper.
-- In the equation, alpha controls how much weight the update gets in the final output: how much importance you give to the new adapter weights.
-- Dividing by r is a mathematical convenience. When you change the rank, say r = 1, 2, 8, in experiments, you want a controlled experiment where other things do not change. The paper gives a detailed explanation of why the division by r is a convenience, while alpha decides how much importance the new weights get.
+- The learning rate scales each optimiser step. Alpha ($\alpha$) is different: it is a scaling constant on the LoRA path in the forward pass, found empirically in the paper.
+- In the equation, $\alpha$ controls how much weight the update gets in the final output: how much importance you give to the new adapter weights.
+- Dividing by $r$ is a mathematical convenience. When you change the rank, say $r = 1, 2, 8$, in experiments, you want a controlled experiment where other things do not change. The paper gives a detailed explanation of why the division by $r$ is a convenience, while $\alpha$ decides how much importance the new weights get.
 - With the scale below one, you reduce the importance of the second term. With a scale above one, you increase the importance of the updated weights in the output. It acts like a regulariser on how much the fine-tuned weights affect the output.
 
 :::note Correction
-In the LoRA paper and in the peft library the scale is alpha divided by r, applied to B A x. The code below uses exactly that. The scale is below one when alpha is smaller than r, and above one when alpha is larger than r.
+In the LoRA paper and in the peft library the scale is $\alpha$ divided by $r$, applied to $BAx$. The code below uses exactly that. The scale is below one when $\alpha$ is smaller than $r$, and above one when $\alpha$ is larger than $r$.
 :::
 
 ## Reading the adapter hub
 
 - Open any model card on the Hugging Face model hub, for example the Llama 3 8B page, and look at its adapters. Many types of adapters have been published, including LoRA adapters and fine-tuned models. You also find LoRA and QLoRA adapters, which are community-driven.
 - If you want to use something somebody has already done for your application, search for it there. You can also publish something there yourself.
-- The filters on the left show how they were created. Quantisation, which QLoRA uses, comes in [QLoRA and model merging](/docs/bits/llm-for-gen-ai/session-3/qlora-and-model-merging).
-- The page also lists merged models and the merge method used for each, such as slerp. Model merging is covered in the same next chapter.
+- The filters on the left show how they were created. Quantisation, which QLoRA uses, comes in [QLoRA and model merging](/docs/bits/llm-for-gen-ai/session-4/qlora-and-model-merging).
+- The page also lists merged models and the merge method used for each, such as slerp. Model merging is covered in session 4, in the same chapter.
 - The hands-on use of LoRA with real models is taught in a later lab session.
 
 ## Code you can run
 
 The four blocks use numpy 2.5.4, torch 2.15.0, transformers 5.23.0 and peft 0.21.3 on CPU with seeded random weights, so nothing is downloaded. They ran on 2026-11-15 and each takes seconds.
 
-First, the rank idea with numpy: the rank of the 3 x 3 matrix, its factor form, and what noise does.
+First, the rank idea with numpy: the rank of the $3 \times 3$ matrix, its factor form, and what noise does.
 
 ```python
 import numpy as np
@@ -319,7 +319,7 @@ best rank-1 approximation keeps all but 1.05% of the matrix (relative error)
 numbers stored: full 4096  factored 384
 ```
 
-**Reading the output.** The hand result holds: rank 1, ratios 2 and 0.5, and 6 numbers instead of 9. The singular values (the "strengths" of each independent direction) are 85.7321 and then two zeros: one direction carries everything. The surprise is the noise case. Adding small noise makes the matrix technically full rank (3), because exact rank is fragile. Yet the singular values show two tiny ones (0.9024 and 0.0253) next to 85.8825, and the best rank-1 approximation still keeps all but 1.05% of the matrix. This is why LoRA does not need the update to be exactly low rank: "close to low rank" is enough. The last two lines show the saving at a larger scale: 384 numbers instead of 4,096 for a 64 x 64 matrix of rank 3.
+**Reading the output.** The hand result holds: rank 1, ratios 2 and 0.5, and 6 numbers instead of 9. The singular values (the "strengths" of each independent direction) are 85.7321 and then two zeros: one direction carries everything. The surprise is the noise case. Adding small noise makes the matrix technically full rank (3), because exact rank is fragile. Yet the singular values show two tiny ones (0.9024 and 0.0253) next to 85.8825, and the best rank-1 approximation still keeps all but 1.05% of the matrix. This is why LoRA does not need the update to be exactly low rank: "close to low rank" is enough. The last two lines show the saving at a larger scale: 384 numbers instead of 4,096 for a $64 \times 64$ matrix of rank 3.
 
 **Line by line.**
 
@@ -327,7 +327,7 @@ numbers stored: full 4096  factored 384
 - `S[0] * np.outer(U[:, 0], Vt[0])` keeps only the top singular value and its two vectors. That is the best rank-1 approximation in the least-squares sense.
 - `rng.standard_normal((64, 3)) @ rng.standard_normal((3, 64))` builds a matrix that is low rank by construction, the way B times A is.
 
-Second, the parameter count of LoRA at several ranks for a 4096 x 4096 matrix.
+Second, the parameter count of LoRA at several ranks for a $4096 \times 4096$ matrix.
 
 ```python
 d = 4096
@@ -385,15 +385,15 @@ d = 12288, r = 8: reduction 99.87%
 break-even rank, where 2 d r equals d x d: 2048
 ```
 
-**Reading the output.** At rank 8 a 4096 x 4096 matrix needs 65,536 trainable numbers, 0.391% of 16,777,216. The saving is nearly flat for small ranks, 99.95% at r = 1 and 99.61% at r = 8, and it fades only as r grows: at r = 2048 the two thin matrices are as large as W and nothing is saved. A rank that high would be a mistake. With adapters on two matrices in each of 32 layers, 4,194,304 numbers are trained, which is 8.4 MB at 16 bits. The last block explains the whiteboard figure: 99.88% needs a matrix side near 13,300, since 12,288 gives 99.87%. This is a count of parameters only; it does not say how well a rank-8 update fits any task.
+**Reading the output.** At rank 8 a $4096 \times 4096$ matrix needs 65,536 trainable numbers, 0.391% of 16,777,216. The saving is nearly flat for small ranks, 99.95% at r = 1 and 99.61% at r = 8, and it fades only as r grows: at r = 2048 the two thin matrices are as large as W and nothing is saved. A rank that high would be a mistake. With adapters on two matrices in each of 32 layers, 4,194,304 numbers are trained, which is 8.4 MB at 16 bits. The last block explains the whiteboard figure: 99.88% needs a matrix side near 13,300, since 12,288 gives 99.87%. This is a count of parameters only; it does not say how well a rank-8 update fits any task.
 
 **Line by line.**
 
-- `2 * d * r` is B (d x r) plus A (r x d) for a square matrix.
-- `1 - 16 / dd` is `1 - 2r / d` with r = 8, the closed-form reduction for a square matrix.
+- `2 * d * r` is $B$ ($d \times r$) plus $A$ ($r \times d$) for a square matrix.
+- `1 - 16 / dd` is $1 - 2r / d$ with $r = 8$, the closed-form reduction for a square matrix.
 - `layers * 2 * full` counts two full matrices per layer for the comparison with full fine-tuning.
 
-Third, the LoRA layer written from scratch in a few lines, to see B = 0, one update, the scale alpha / r and the merge.
+Third, the LoRA layer written from scratch in a few lines, to see $B = 0$, one update, the scale $\alpha / r$ and the merge.
 
 ```python
 import torch
@@ -459,13 +459,13 @@ alpha =  8, scale =  4.0, distance from frozen output: 0.0629
 alpha = 16, scale =  8.0, distance from frozen output: 0.1259
 ```
 
-**Reading the output.** With B = 0 the LoRA output equals the frozen output exactly, so training starts from the pre-trained model. After one update the loss drops from 17.2539 to 16.9935. The gradient of A at step 1 is 0.0000 and becomes 2.5562 at step 2, which is the effect described in the correction above. The merged weight W + scale x BA gives the same output as the two-path form, so after training the adapter can be folded into W and inference costs the same as the base. The rank of B A is 1 after one step even though r = 2, because B had only one step of change from zero: the rank of the update is at most r, not always r. The alpha table shows the scale acts linearly on the size of the correction: doubling alpha doubles the distance from the frozen output (0.0157, 0.0315, 0.0629, 0.1259). A wrong value here would make the output differ before any training.
+**Reading the output.** With $B = 0$ the LoRA output equals the frozen output exactly, so training starts from the pre-trained model. After one update the loss drops from 17.2539 to 16.9935. The gradient of $A$ at step 1 is 0.0000 and becomes 2.5562 at step 2, which is the effect described in the correction above. The merged weight $W + \text{scale} \times BA$ gives the same output as the two-path form, so after training the adapter can be folded into $W$ and inference costs the same as the base. The rank of $BA$ is 1 after one step even though $r = 2$, because $B$ had only one step of change from zero: the rank of the update is at most $r$, not always $r$. The alpha table shows the scale acts linearly on the size of the correction: doubling $\alpha$ doubles the distance from the frozen output (0.0157, 0.0315, 0.0629, 0.1259). A wrong value here would make the output differ before any training.
 
 **Line by line.**
 
-- `A = (0.1 * torch.randn(r, k)).requires_grad_()` makes A a small random leaf tensor. Calling `requires_grad_()` after the multiplication keeps A a leaf, so its gradient is stored.
-- `B @ (A @ x)` multiplies A by x first. That is a vector of r numbers, so the d x k matrix B A is never built during training.
-- `B -= 0.05 * B.grad` inside `torch.no_grad()` is a plain gradient-descent step on B, without recording it in the graph.
+- `A = (0.1 * torch.randn(r, k)).requires_grad_()` makes $A$ a small random leaf tensor. Calling `requires_grad_()` after the multiplication keeps $A$ a leaf, so its gradient is stored.
+- `B @ (A @ x)` multiplies $A$ by $x$ first. That is a vector of $r$ numbers, so the $d \times k$ matrix $BA$ is never built during training.
+- `B -= 0.05 * B.grad` inside `torch.no_grad()` is a plain gradient-descent step on $B$, without recording it in the graph.
 - `merged = W + scale * (B @ A)` is the fold-in used when serving a single task.
 
 Fourth, the same ideas with the peft library on a tiny Llama-style model: trainable count, the zero start, two adapters on one base, and merging.
@@ -549,15 +549,15 @@ adapter file about 16.0 KiB (float32), whole model 503.2 KiB
 merged model reproduces task_a logits: True 2.682209014892578e-07
 ```
 
-**Reading the output.** The tiny model has 124,736 parameters and LoRA trains 4,096 of them: 2 layers x 2 matrices x (8 x 64 + 64 x 8) = 4,096. A fresh adapter changes the logits by exactly 0.0, the B = 0 start. Two adapters then train on different data on one base, and each lowers its own loss (5.725 to 5.056 and 5.721 to 5.030). Switching adapters changes the output, disabling them returns the exact base logits, and merging one into the weights reproduces its output to within 2.7e-07. The stored adapter is about 16.0 KiB against 503.2 KiB for the model: with a model this small the share is 3.2%, while the 4096 case above gives 0.39%. These losses are on random token data, so they show the mechanism and not the quality of a real fine-tune.
+**Reading the output.** The tiny model has 124,736 parameters and LoRA trains 4,096 of them: $2 \text{ layers} \times 2 \text{ matrices} \times (8 \times 64 + 64 \times 8) = 4\,096$. A fresh adapter changes the logits by exactly 0.0, the $B = 0$ start. Two adapters then train on different data on one base, and each lowers its own loss (5.725 to 5.056 and 5.721 to 5.030). Switching adapters changes the output, disabling them returns the exact base logits, and merging one into the weights reproduces its output to within 2.7e-07. The stored adapter is about 16.0 KiB against 503.2 KiB for the model: with a model this small the share is 3.2%, while the 4096 case above gives 0.39%. These losses are on random token data, so they show the mechanism and not the quality of a real fine-tune.
 
 **Line by line.**
 
 - `target_modules=["q_proj", "v_proj"]` chooses the layers that receive an adapter: here the query and value projections of attention. This is the "which layers" decision from the earlier section.
-- `init_lora_weights=True` is the standard start: A random, B zero.
+- `init_lora_weights=True` is the standard start: $A$ random, $B$ zero.
 - `model.set_adapter(name)` activates one adapter at a time, which is multi-tenant serving in miniature.
 - `model.disable_adapter()` is a context manager that runs the plain base model, which is how the exact base logits are checked.
-- `merge_and_unload()` folds B A into W and returns an ordinary model with no adapter overhead.
+- `merge_and_unload()` folds $BA$ into $W$ and returns an ordinary model with no adapter overhead.
 
 :::warning What was not verified
 The code uses randomly initialised tiny models, so no real task quality was measured. The claim that LoRA matches full fine-tuning comes from the course material and the paper and was not tested here. The hands-on with a real model is taught in a later lab session. The choice of attention layers for the adapters is a common default, not a rule from the slides.
@@ -566,52 +566,52 @@ The code uses randomly initialised tiny models, so no real task quality was meas
 ## Common mistakes
 
 1. **"LoRA makes the model smaller."** The number of trained parameters falls, but the model keeps every original weight and adds a little. The saving is in training memory and in the per-task file size, not in the base model.
-2. **"A higher rank is always better."** More capacity feels safer. The saving vanishes as r grows, and r = 2048 on a 4096 matrix costs as much as full fine-tuning. Start small and raise r only if the task needs it.
-3. **"Alpha is another learning rate."** Both scale something, so they feel alike. The learning rate scales the optimiser step; alpha / r scales the output of the LoRA path in the forward pass. Change one at a time.
-4. **"B starts at zero, so nothing can be learned."** It looks like a dead start. B receives a gradient at step 1 and A follows at step 2, as the code printed. The zero start is what lets training begin from the pre-trained behaviour.
-5. **"Each task needs its own copy of the model."** That is true for full fine-tuning. With LoRA, one frozen base serves many tasks, each with its own small A and B, or a single merged copy for one task.
+2. **"A higher rank is always better."** More capacity feels safer. The saving vanishes as $r$ grows, and $r = 2048$ on a 4096 matrix costs as much as full fine-tuning. Start small and raise $r$ only if the task needs it.
+3. **"Alpha is another learning rate."** Both scale something, so they feel alike. The learning rate scales the optimiser step; $\alpha / r$ scales the output of the LoRA path in the forward pass. Change one at a time.
+4. **"B starts at zero, so nothing can be learned."** It looks like a dead start. $B$ receives a gradient at step 1 and $A$ follows at step 2, as the code printed. The zero start is what lets training begin from the pre-trained behaviour.
+5. **"Each task needs its own copy of the model."** That is true for full fine-tuning. With LoRA, one frozen base serves many tasks, each with its own small $A$ and $B$, or a single merged copy for one task.
 
 ## Practice questions
 
 <details>
 <summary><strong>Q1 (Easy).</strong> What is the rank of the matrix with rows (10, 20, 30), (20, 40, 60), (5, 10, 15), and how many numbers do you need to store it in factored form?</summary>
 
-The rank is 1, since rows 2 and 3 are 2 and 0.5 times row 1. Factored as a column (1, 2, 0.5) times a row (10, 20, 30), it takes 3 + 3 = 6 numbers instead of 9.
+The rank is 1, since rows 2 and 3 are $2$ and $0.5$ times row 1. Factored as a column $(1, 2, 0.5)$ times a row $(10, 20, 30)$, it takes $3 + 3 = 6$ numbers instead of 9.
 
 </details>
 
 <details>
-<summary><strong>Q2 (Easy).</strong> In h = Wx + (alpha / r) B A x, which matrices are trained?</summary>
+<summary><strong>Q2 (Easy).</strong> In $h = Wx + (\alpha / r)\, B A x$, which matrices are trained?</summary>
 
-Only A and B. W is frozen. The backward pass runs through both paths, but only the gradients of A and B are used for the update.
-
-</details>
-
-<details>
-<summary><strong>Q3 (Medium).</strong> Compute the trainable parameters for a 4096 x 4096 matrix at r = 16 and the reduction.</summary>
-
-B is 4096 x 16 = 65,536 and A is 16 x 4096 = 65,536, so 131,072 in total. Against 16,777,216 that is 0.781%, a reduction of 99.22%. The first table in the code section printed the same row.
+Only $A$ and $B$. $W$ is frozen. The backward pass runs through both paths, but only the gradients of $A$ and $B$ are used for the update.
 
 </details>
 
 <details>
-<summary><strong>Q4 (Medium).</strong> Why is B set to zero and A random, rather than the other way round?</summary>
+<summary><strong>Q3 (Medium).</strong> Compute the trainable parameters for a $4096 \times 4096$ matrix at $r = 16$ and the reduction.</summary>
 
-With B = 0 the product B A is zero at the start, so the model begins as exactly the pre-trained model. A random A keeps the gradients of B non-zero, so training can start. If both were zero, neither would ever get a gradient: the gradient of each is multiplied by the other.
+$B$ is $4096 \times 16 = 65\,536$ and $A$ is $16 \times 4096 = 65\,536$, so 131,072 in total. Against 16,777,216 that is 0.781%, a reduction of 99.22%. The first table in the code section printed the same row.
 
 </details>
 
 <details>
-<summary><strong>Q5 (Medium).</strong> With r = 8 and alpha = 16, what is the scale, and what happens if alpha is changed to 8?</summary>
+<summary><strong>Q4 (Medium).</strong> Why is $B$ set to zero and $A$ random, rather than the other way round?</summary>
 
-The scale is alpha / r = 2. With alpha = 8 it is 1, so the LoRA path contributes half as much to the output for the same A and B.
+With $B = 0$ the product $BA$ is zero at the start, so the model begins as exactly the pre-trained model. A random $A$ keeps the gradients of $B$ non-zero, so training can start. If both were zero, neither would ever get a gradient: the gradient of each is multiplied by the other.
+
+</details>
+
+<details>
+<summary><strong>Q5 (Medium).</strong> With $r = 8$ and $\alpha = 16$, what is the scale, and what happens if $\alpha$ is changed to 8?</summary>
+
+The scale is $\alpha / r = 2$. With $\alpha = 8$ it is 1, so the LoRA path contributes half as much to the output for the same $A$ and $B$.
 
 </details>
 
 <details>
 <summary><strong>Q6 (Stretch).</strong> A company serves 50 customers, each with a task-specific fine-tune of a 7B model. Compare full fine-tuning with LoRA for storage and serving.</summary>
 
-Full fine-tuning gives 50 copies of 7 billion parameters, 50 times the base size, and each needs its own GPU memory when served. LoRA keeps one frozen base and 50 small adapter files. Each file is a fraction of a percent of the base, as the 4096 case showed (0.39% at r = 8 per matrix). A request picks its adapter, or the adapter is merged for a customer with heavy traffic. The cost to check before adopting this is quality: LoRA is reported to match full fine-tuning on many tasks, but test it on your own data.
+Full fine-tuning gives 50 copies of 7 billion parameters, 50 times the base size, and each needs its own GPU memory when served. LoRA keeps one frozen base and 50 small adapter files. Each file is a fraction of a percent of the base, as the 4096 case showed (0.39% at $r = 8$ per matrix). A request picks its adapter, or the adapter is merged for a customer with heavy traffic. The cost to check before adopting this is quality: LoRA is reported to match full fine-tuning on many tasks, but test it on your own data.
 
 </details>
 
@@ -629,10 +629,10 @@ These come from the course reference list. They were not opened again for this c
 - I can write the LoRA forward pass and say which matrices are frozen and which are trained.
 - I can find the rank of a small matrix by looking at its rows.
 - I can compute the trainable parameters of LoRA for a given size and rank.
-- I can explain why B starts at zero and what happens to the output at step 0.
-- I can say what alpha / r does and how it differs from the learning rate.
+- I can explain why $B$ starts at zero and what happens to the output at step 0.
+- I can say what $\alpha / r$ does and how it differs from the learning rate.
 - I can explain how one base model serves many tasks with swappable adapters.
 
 ## Where to go next
 
-The next chapter shrinks the frozen base with quantisation and then combines models: [QLoRA and model merging](/docs/bits/llm-for-gen-ai/session-3/qlora-and-model-merging). For the adapter idea LoRA builds on, go back to [PEFT and adapters](/docs/bits/llm-for-gen-ai/session-3/peft-and-adapters).
+The next session shrinks the frozen base with quantisation and then combines models, starting with [QLoRA and model merging](/docs/bits/llm-for-gen-ai/session-4/qlora-and-model-merging). For the adapter idea LoRA builds on, go back to [PEFT and adapters](/docs/bits/llm-for-gen-ai/session-3/peft-and-adapters).

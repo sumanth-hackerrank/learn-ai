@@ -23,9 +23,9 @@ import BitsEmbeddingLookupLab from '@site/src/components/viz/BitsEmbeddingLookup
 
 Reading time: about 25 minutes. After this chapter you can:
 
-- turn a sentence into token IDs and then into an `n x d` input matrix by hand, and check it with PyTorch;
+- turn a sentence into token IDs and then into an $n \times d$ input matrix by hand, and check it with PyTorch;
 - say what an embedding is, why it is trained rather than fixed, and why the lookup table is called static;
-- explain why the model needs position information, and compute a sinusoidal encoding for small `d`.
+- explain why the model needs position information, and compute a sinusoidal encoding for small $d$.
 
 :::
 
@@ -39,12 +39,12 @@ A neural network can only multiply numbers, so every token has to become a list 
 | --- | --- | --- |
 | Token ID | The index of a token in the vocabulary | "fox" is ID 2 in a 6-word vocabulary |
 | Special token | A helper token with its own ID that is not ordinary text | ID 9, the end-of-text token, marks where one document ends |
-| Embedding | A vector of numbers that captures the meaning of a token | cat is `[0.9, 0.1]` on the axes animal and not animal |
-| Embedding table `E` | A matrix with one learned row per vocabulary token, shape `\|V\| x d` | 6 tokens with 3 numbers each: a 6 x 3 table |
-| `d` (embedding dimension) | How many numbers describe each token | 3 in the toy example, 768 in the original BERT |
+| Embedding | A vector of numbers that captures the meaning of a token | cat is $[0.9, 0.1]$ on the axes animal and not animal |
+| Embedding table $E$ | A matrix with one learned row per vocabulary token, shape $\lvert V \rvert \times d$ | 6 tokens with 3 numbers each: a $6 \times 3$ table |
+| $d$ (embedding dimension) | How many numbers describe each token | 3 in the toy example, 768 in the original BERT |
 | Static embedding | A vector that is the same for a token wherever it appears | "bank" gets one row, river or money |
 | Contextual embedding | A vector that changes with the surrounding words | "bank" after "river" differs from "bank" after "loan" |
-| Positional encoding | Numbers added to say where a token sits | position 1 adds `[0.8415, 0.5403, 0.01, 1.0]` when `d = 4` |
+| Positional encoding | Numbers added to say where a token sits | position 1 adds $[0.8415, 0.5403, 0.01, 1.0]$ when $d = 4$ |
 
 <Infographic
   src="/img/bits-llm/embeddings-token-lookup.svg"
@@ -54,23 +54,23 @@ A neural network can only multiply numbers, so every token has to become a list 
 
 ## The idea in plain words
 
-Imagine giving a calculator the sentence "fox jumps over dog". It cannot do anything with letters. First the tokenizer replaces each token by its ID: `[2, 3, 5, 1]`. IDs are numbers, but they are labels, not meanings. ID 5 is not "bigger" than ID 2 in any useful sense.
+Imagine giving a calculator the sentence "fox jumps over dog". It cannot do anything with letters. First the tokenizer replaces each token by its ID: $[2, 3, 5, 1]$. IDs are numbers, but they are labels, not meanings. ID 5 is not "bigger" than ID 2 in any useful sense.
 
-So the model keeps a table `E` with one row of numbers for each token in the vocabulary. To read a token, it takes the row whose number is the token's ID. The rows start as random numbers. Training nudges them until tokens used in similar ways have similar rows.
+So the model keeps a table $E$ with one row of numbers for each token in the vocabulary. To read a token, it takes the row whose number is the token's ID. The rows start as random numbers. Training nudges them until tokens used in similar ways have similar rows.
 
 One problem remains. The rows say nothing about order, and attention, the part of the transformer that lets tokens exchange information, has no built-in sense of order. So a position signal is added to every row.
 
 ## Worked example, step by step
 
-We use the vocabulary built from "The quick brown fox jumps over the lazy dog", lowercased and sorted alphabetically, and a 6-row slice of its embedding table with `d = 3`.
+We use the vocabulary built from "The quick brown fox jumps over the lazy dog", lowercased and sorted alphabetically, and a 6-row slice of its embedding table with $d = 3$.
 
-1. **Vocabulary and IDs.** The unique words sorted are brown, dog, fox, jumps, lazy, over, quick, the. They get IDs 0 to 7. So "The brown dog" becomes `[7, 0, 1]`.
-2. **Special tokens.** Add `<|unk|>` as ID 8 and `<|endoftext|>` as ID 9. "The brown cat" becomes `[7, 0, 8]`, because "cat" is not in the vocabulary.
-3. **Text to IDs for the embedding example.** "fox jumps over dog" becomes `[2, 3, 5, 1]`.
-4. **Pick rows from `E`.** Row 2 (fox) is `[1.28, -0.20, -0.16]`. Row 3 (jumps) is `[-0.40, 0.97, -1.15]`. Row 5 (over) is `[-2.84, -0.78, -1.41]`. Row 1 (dog) is `[0.92, 1.58, 1.30]`.
-5. **Stack them in input order.** The result `X` has `n = 4` rows and `d = 3` columns, a 4 x 3 matrix.
-6. **One-hot view.** The one-hot vector for fox is `[0, 0, 1, 0, 0, 0]`. Multiplying it by `E` gives `0 x row0 + 0 x row1 + 1 x row2 + ...`, which is row 2. So a lookup gives exactly what a one-hot multiplication gives, without the 15 multiplications by zero.
-7. **Add position.** Position vectors need the same length as the token rows, so switch to a table with `d = 4`. In "fox jumps over fox" the fox row is `[0.4681, -0.1577, 1.4437, 0.2660]` in both slot 0 and slot 3. Slot 0 adds `[0, 1, 0, 1]` and gives `[0.4681, 0.8423, 1.4437, 1.2660]`. Slot 3 adds `[0.1411, -0.9900, 0.0300, 0.9996]` and gives `[0.6092, -1.1477, 1.4737, 1.2656]`. Same word, different input rows.
+1. **Vocabulary and IDs.** The unique words sorted are brown, dog, fox, jumps, lazy, over, quick, the. They get IDs 0 to 7. So "The brown dog" becomes $[7, 0, 1]$.
+2. **Special tokens.** Add `<|unk|>` as ID 8 and `<|endoftext|>` as ID 9. "The brown cat" becomes $[7, 0, 8]$, because "cat" is not in the vocabulary.
+3. **Text to IDs for the embedding example.** "fox jumps over dog" becomes $[2, 3, 5, 1]$.
+4. **Pick rows from $E$.** Row 2 (fox) is $[1.28, -0.20, -0.16]$. Row 3 (jumps) is $[-0.40, 0.97, -1.15]$. Row 5 (over) is $[-2.84, -0.78, -1.41]$. Row 1 (dog) is $[0.92, 1.58, 1.30]$.
+5. **Stack them in input order.** The result $X$ has $n = 4$ rows and $d = 3$ columns, a $4 \times 3$ matrix.
+6. **One-hot view.** The one-hot vector for fox is $[0, 0, 1, 0, 0, 0]$. Multiplying it by $E$ gives $0 \times \text{row}_0 + 0 \times \text{row}_1 + 1 \times \text{row}_2 + \dots$, which is row 2. So a lookup gives exactly what a one-hot multiplication gives, without the 15 multiplications by zero.
+7. **Add position.** Position vectors need the same length as the token rows, so switch to a table with $d = 4$. In "fox jumps over fox" the fox row is $[0.4681, -0.1577, 1.4437, 0.2660]$ in both slot 0 and slot 3. Slot 0 adds $[0, 1, 0, 1]$ and gives $[0.4681, 0.8423, 1.4437, 1.2660]$. Slot 3 adds $[0.1411, -0.9900, 0.0300, 0.9996]$ and gives $[0.6092, -1.1477, 1.4737, 1.2656]$. Same word, different input rows.
 
 In words: an ID selects a row, rows stack into the input, and a position vector added to each row makes the same word look different in different places.
 
@@ -84,7 +84,7 @@ The code section reproduces every one of these numbers.
 
 ## Tokens to token IDs
 
-This is where the previous step ends. Once the vocabulary is built, every token has a fixed ID. At inference time the tokenizer does not compute anything new. It looks each token up. With the vocabulary above, "The brown dog" is `[7, 0, 1]`: the = 7, brown = 0, dog = 1.
+This is where the previous step ends. Once the vocabulary is built, every token has a fixed ID. At inference time the tokenizer does not compute anything new. It looks each token up. With the vocabulary above, "The brown dog" is $[7, 0, 1]$: the = 7, brown = 0, dog = 1.
 
 The IDs were assigned once, when the tokenizer was trained, and they never change afterwards. The tokenizer is trained before the model. It produces the vocabulary, the merge rules and the IDs. It does not produce embeddings. The IDs are indexes into the embedding table, which the model learns later.
 
@@ -126,13 +126,13 @@ Now, how does this relate to the input of the transformer? After tokenization, t
 
 The pipeline is: a tokenizer gives token IDs, and the embedding layer takes the token IDs and generates the embeddings. This is what is used in practice. The example is very small: a text is converted into token IDs, which is the job of the tokenizer.
 
-The embedding layer owns the **embedding matrix**. Its size is vocabulary size multiplied by embedding dimension, `|V| x d`. Every model has its own embedding dimension. The original BERT has 768. Every model publishes its embedding dimension, and `d` is a very important number. `|V|` is the vocabulary size.
+The embedding layer owns the **embedding matrix**. Its size is vocabulary size multiplied by embedding dimension, $\lvert V \rvert \times d$. Every model has its own embedding dimension. The original BERT has 768. Every model publishes its embedding dimension, and $d$ is a very important number. $\lvert V \rvert$ is the vocabulary size.
 
 ## The embedding matrix and the lookup
 
-The embedding matrix is randomly initialised at first, so it holds random numbers. It has one row for each token ID. The toy example has a vocabulary of just six tokens, with `d = 3`.
+The embedding matrix is randomly initialised at first, so it holds random numbers. It has one row for each token ID. The toy example has a vocabulary of just six tokens, with $d = 3$.
 
-Fox has token ID 2, so that row of the matrix is picked up. With `d = 3`, the three numbers in that row are the embedding for the word fox. Jumps has token ID 3, so row 3 is picked up, and that is the embedding for jumps. Rows are numbered from 0, so row 2 is the third row from the top. The numbers you see in the input are the same numbers that sit in the table.
+Fox has token ID 2, so that row of the matrix is picked up. With $d = 3$, the three numbers in that row are the embedding for the word fox. Jumps has token ID 3, so row 3 is picked up, and that is the embedding for jumps. Rows are numbered from 0, so row 2 is the third row from the top. The numbers you see in the input are the same numbers that sit in the table.
 
 In today's LLMs the embedding layer is nothing but a lookup in an embedding matrix.
 
@@ -149,11 +149,13 @@ While the model trains, this matrix starts random and is a trainable parameter. 
 
 ## The input is N by D
 
-Think of the input as the token IDs multiplied by the embedding matrix. The result is the embedding for each input, so the input is now `n` by `d`, while `E` is vocabulary by `d`. Understand this from the matrix-multiplication side. Strictly, `X` is not "X multiplied by E": the layer is generating `X` from `E` by picking rows. Mathematically, this equals multiplying a one-hot matrix by `E`:
+Think of the input as the token IDs multiplied by the embedding matrix. The result is the embedding for each input, so the input is now $n$ by $d$, while $E$ is vocabulary by $d$. Understand this from the matrix-multiplication side. Strictly, $X$ is not "X multiplied by E": the layer is generating $X$ from $E$ by picking rows. Mathematically, this equals multiplying a one-hot matrix by $E$:
 
-`X = OneHot(ids) E`
+$$
+X = \text{OneHot}(\text{ids})\, E
+$$
 
-In words: a one-hot row has a single 1 at the token's ID, so the product keeps exactly that row of `E` and nothing else. Libraries skip the multiplication and index the row directly. Understand the shapes from the matrix side: `E` is vocabulary by `d`, and `X` is `n` by `d`.
+In words: a one-hot row has a single 1 at the token's ID, so the product keeps exactly that row of $E$ and nothing else. Libraries skip the multiplication and index the row directly. Understand the shapes from the matrix side: $E$ is vocabulary by $d$, and $X$ is $n$ by $d$.
 
 There are four tokens in this example, and each token has three dimensions, so the input becomes a 4 by 3 matrix, which goes to the transformer. For each word there is a row of three numbers:
 
@@ -164,7 +166,7 @@ There are four tokens in this example, and each token has three dimensions, so t
 | over | -2.84 | -0.78 | -1.41 |
 | dog | 0.92 | 1.58 | 1.30 |
 
-In reality the input length (the sequence length) is very large, and `d` is also very large.
+In reality the input length (the sequence length) is very large, and $d$ is also very large.
 
 ## Questions a reader would ask about embeddings
 
@@ -178,7 +180,7 @@ The input table is static. Row `k` is the same vector for token `k` in every sen
 
 **Is vector plus meaning the same as an embedding?** Embeddings are vectors, nothing else. The numbers in those vectors have somehow captured the meaning.
 
-**How can the same table give "bank" a different sense in a river sentence?** Because it happens during training. Recall transformer training: every parameter gets updated. Here the embedding matrix `E` is a parameter and gets updated, and that is how a bit of context is added. It is not as good as in encoder-only architectures, but a decoder can also create contextual embeddings in this way.
+**How can the same table give "bank" a different sense in a river sentence?** Because it happens during training. Recall transformer training: every parameter gets updated. Here the embedding matrix $E$ is a parameter and gets updated, and that is how a bit of context is added. It is not as good as in encoder-only architectures, but a decoder can also create contextual embeddings in this way.
 
 **What is the usual dimension?** The dimension varies from model to model, so check the model. The original BERT has 768 dimensions, and every other model has its own.
 
@@ -214,11 +216,11 @@ The course slides add the following points to the lecture.
 
 ### Are all the embeddings computed and stored in advance?
 
-A reader would ask this, because diagrams often draw tens of thousands of embedding vectors sitting next to the model. The matrix `E` does exist in full: all `|V|` rows are part of the model's learned weights. But nothing is computed per input and stored. For a prompt, only the rows of the tokens in that prompt are looked up. And the rows are filled in during model training, not during tokenizer training. Tokenizer training only yields the vocabulary and the token IDs.
+A reader would ask this, because diagrams often draw tens of thousands of embedding vectors sitting next to the model. The matrix $E$ does exist in full: all $\lvert V \rvert$ rows are part of the model's learned weights. But nothing is computed per input and stored. For a prompt, only the rows of the tokens in that prompt are looked up. And the rows are filled in during model training, not during tokenizer training. Tokenizer training only yields the vocabulary and the token IDs.
 
 ### Why not use the token ID itself as the vector?
 
-The ID is one arbitrary number. ID 5 is not closer in meaning to ID 4 than to ID 0. A learned row of `d` numbers can place similar tokens close together. A single label cannot.
+The ID is one arbitrary number. ID 5 is not closer in meaning to ID 4 than to ID 0. A learned row of $d$ numbers can place similar tokens close together. A single label cannot.
 
 ### Static and contextual embeddings, in older models
 
@@ -232,13 +234,15 @@ Different LLMs are trained on different corpora, so their outputs differ. A mode
 
 ### Positional encoding in detail
 
-Attention looks at a set of vectors, not a sequence. Without help, "fox jumps over dog" and "dog jumps over fox" look the same to it, apart from which row is where. In "fox jumps over fox", both foxes get the identical row from `E`. The code below shows both effects.
+Attention looks at a set of vectors, not a sequence. Without help, "fox jumps over dog" and "dog jumps over fox" look the same to it, apart from which row is where. In "fox jumps over fox", both foxes get the identical row from $E$. The code below shows both effects.
 
 The input to the first transformer block is the sum
 
-`x_i = E[id_i] + p_i`
+$$
+x_i = E[\text{id}_i] + p_i
+$$
 
-In words: the vector for the token at position `i` is its embedding row plus a position vector for slot `i`. Adding requires equal sizes, so the position vector has the same length `d` as the token embedding.
+In words: the vector for the token at position $i$ is its embedding row plus a position vector for slot $i$. Adding requires equal sizes, so the position vector has the same length $d$ as the token embedding.
 
 | Scheme | Used in | What it is |
 | --- | --- | --- |
@@ -246,11 +250,13 @@ In words: the vector for the token at position `i` is its embedding row plus a p
 | Sinusoidal encodings | The original Transformer | Fixed sine and cosine functions at several frequencies, added to the token embeddings. Nothing is learned. |
 | Rotary Positional Embeddings (RoPE) | Llama, Qwen, DeepSeek | Not added to the input. It rotates the query and key vectors inside every attention layer, so attention scores depend on relative position. |
 
-The sinusoidal formula, for position `pos` and dimension pair `i`, is
+The sinusoidal formula, for position $\text{pos}$ and dimension pair $i$, is
 
-`PE(pos, 2i) = sin(pos / 10000^(2i/d))` and `PE(pos, 2i+1) = cos(pos / 10000^(2i/d))`
+$$
+PE(\text{pos}, 2i) = \sin\!\left(\frac{\text{pos}}{10000^{2i/d}}\right) \quad\text{and}\quad PE(\text{pos}, 2i+1) = \cos\!\left(\frac{\text{pos}}{10000^{2i/d}}\right)
+$$
 
-In words: each pair of dimensions is a sine and a cosine of the position, each pair turning at its own speed, so every position gets a unique pattern. For `d = 4` and position 1, the first pair uses speed 1 and the second uses speed 1/100. That gives `[sin 1, cos 1, sin 0.01, cos 0.01] = [0.8415, 0.5403, 0.01, 1.0]`.
+In words: each pair of dimensions is a sine and a cosine of the position, each pair turning at its own speed, so every position gets a unique pattern. For $d = 4$ and position 1, the first pair uses speed 1 and the second uses speed $1/100$. That gives $[\sin 1, \cos 1, \sin 0.01, \cos 0.01] = [0.8415, 0.5403, 0.01, 1.0]$.
 
 RoPE acts on queries and keys inside attention rather than on the input, and it makes scores depend on how far apart two tokens are. Its derivation belongs to the third module.
 
@@ -348,14 +354,14 @@ cosine(cat, apple) = 0.220
 cosine(dog, banana) = 0.293
 ```
 
-**Reading the output.** Cosine similarity is 1 for vectors that point the same way and 0 for vectors at right angles. Cat, dog and puppy all score above 0.99 with each other, and so do apple and banana. An animal and a fruit score about 0.2 to 0.3. A real model learns tens or hundreds of such dimensions, and none of them has a label. If cat and apple scored 0.99, the two clusters would not be separated.
+**Reading the output.** Cosine similarity is $1$ for vectors that point the same way and 0 for vectors at right angles. Cat, dog and puppy all score above 0.99 with each other, and so do apple and banana. An animal and a fruit score about 0.2 to 0.3. A real model learns tens or hundreds of such dimensions, and none of them has a label. If cat and apple scored 0.99, the two clusters would not be separated.
 
 **Line by line.**
 
 - `a @ b / (np.linalg.norm(a) * np.linalg.norm(b))` is the dot product divided by the two lengths, so only direction matters.
 - The numbers in `words` are illustrations. They were typed by hand to make the clusters visible.
 
-Now we load the 6 x 3 table into `nn.Embedding`, look up the four rows, and check the lookup against the one-hot multiplication.
+Now we load the $6 \times 3$ table into `nn.Embedding`, look up the four rows, and check the lookup against the one-hot multiplication.
 
 ```python
 import torch
@@ -408,12 +414,12 @@ fresh random row for fox: [-0.3414  1.853   0.4681]
 trainable: True  parameters: 18
 ```
 
-**Reading the output.** The four rows of `X` are the fox, jumps, over and dog rows of the table, in input order, so `X` is 4 x 3. The lookup and the one-hot product agree exactly (`True`, not merely close). The two foxes in "fox jumps over fox" get the same vector: the table alone is static and blind to position. A fresh table starts with random values and has 6 x 3 = 18 trainable parameters. If the lookup row for fox were `[0.92, 1.58, 1.30]`, you would be counting IDs from 1 instead of 0.
+**Reading the output.** The four rows of $X$ are the fox, jumps, over and dog rows of the table, in input order, so $X$ is $4 \times 3$. The lookup and the one-hot product agree exactly (`True`, not merely close). The two foxes in "fox jumps over fox" get the same vector: the table alone is static and blind to position. A fresh table starts with random values and has $6 \times 3 = 18$ trainable parameters. If the lookup row for fox were $[0.92, 1.58, 1.30]$, you would be counting IDs from 1 instead of 0.
 
 **Line by line.**
 
 - `emb.weight.copy_(E_values)` overwrites the random start with the toy values, inside `torch.no_grad()` so PyTorch does not record it as a training step.
-- `one_hot @ emb.weight` is the `(4 x 6) x (6 x 3)` product. It wastes 4 x 5 x 3 = 60 multiplications by zero, which is why real code indexes instead.
+- `one_hot @ emb.weight` is the $(4 \times 6) \times (6 \times 3)$ product. It wastes $4 \times 5 \times 3 = 60$ multiplications by zero, which is why real code indexes instead.
 - `fresh.weight.requires_grad` is `True`: the table is an ordinary trainable parameter that gradient descent updates.
 
 Next we add a sinusoidal position vector to each row, using a seeded table with `d = 4`, and see the two foxes become different. We also build a learned position table and show its hard limit.
@@ -483,11 +489,11 @@ learned position row 0 at the start: [-0.2159 -0.7425  0.5627  0.2596]
 position 8 in a table of 8 rows: IndexError
 ```
 
-**Reading the output.** The token rows for the two foxes are identical: `True`. After the position vector is added, they differ: `False`, and the difference is the position vector for slot 3 minus the one for slot 0. These are the numbers from step 7 of the worked example. The learned table is an ordinary trainable table too, with random rows at the start. It has only 8 rows, so position 8 does not exist. If the sum used a position table with a different `d`, the addition would fail with a shape error.
+**Reading the output.** The token rows for the two foxes are identical: `True`. After the position vector is added, they differ: `False`, and the difference is the position vector for slot 3 minus the one for slot 0. These are the numbers from step 7 of the worked example. The learned table is an ordinary trainable table too, with random rows at the start. It has only 8 rows, so position 8 does not exist. If the sum used a position table with a different $d$, the addition would fail with a shape error.
 
 **Line by line.**
 
-- `angle = pos / (10000 ** (i / d))` builds a 4 x 2 grid of angles, one column per dimension pair. Broadcasting does the outer product.
+- `angle = pos / (10000 ** (i / d))` builds a $4 \times 2$ grid of angles, one column per dimension pair. Broadcasting does the outer product.
 - `pe[:, 0::2]` and `pe[:, 1::2]` write sines into even columns and cosines into odd ones, as in the formula.
 - `x = tok + pe` adds one position row to each token row, slot by slot.
 - `learned(torch.tensor([8]))` asks for the ninth row of an eight-row table, which does not exist.
@@ -553,7 +559,7 @@ positions=True   'fox' vector in both sentences equal: False
 fox jumps over fox, with positions, two fox outputs equal: False
 ```
 
-**Reading the output.** Row 1 of the table is exactly the hand calculation. The first pair of columns turns fast (sin 1, sin 2, sin 3), the second pair turns 100 times slower (0.01, 0.02, 0.03), so no two positions share a pattern.
+**Reading the output.** Row 1 of the table is exactly the hand calculation. The first pair of columns turns fast ($\sin 1$, $\sin 2$, $\sin 3$), the second pair turns 100 times slower ($0.01$, $0.02$, $0.03$), so no two positions share a pattern.
 
 The key result is the middle pair of lines. Without positions, the attention output for "fox" is identical in "fox jumps over dog" and "dog jumps over fox": attention saw the same set of tokens and ignored their order. With positions added, the two differ, and the two foxes in "fox jumps over fox" also become distinguishable.
 
@@ -570,14 +576,14 @@ Pick a token for each of four slots and watch the input row change, because the 
 
 **What each control does.**
 
-- **slot 0 to slot 3** choose the token in each slot of the input, from the six toy tokens. Each choice picks one row of the 6 x 4 table by its ID.
+- **slot 0 to slot 3** choose the token in each slot of the input, from the six toy tokens. Each choice picks one row of the $6 \times 4$ table by its ID.
 - **position** switches between no position vector and the sinusoidal position vector added to each slot.
 
 **Try it yourself.**
 
-1. Leave the defaults: fox, jumps, over, fox with sinusoidal position. Slot 0 shows the input `[0.4681, 0.8423, 1.4437, 1.2660]` and slot 3 shows `[0.6092, -1.1477, 1.4737, 1.2656]`, the step 7 numbers. The footer says the two input rows are different, because the position rows for slot 0 and slot 3 are different.
-2. Set position to none. The two fox rows become `[0.4681, -0.1577, 1.4437, 0.2660]` and the footer says identical. Without a position signal the model cannot tell the first fox from the last.
-3. Keep position on and change slot 0 to dog (ID 1). The token row is `[0.8487, 0.6920, -0.3160, -2.1152]`. Slot 0 adds the position row `[0, 1, 0, 1]`, so the input is `[0.8487, 1.6920, -0.3160, -1.1152]`. Slot 0 always adds exactly 1 to dimensions 2 and 4, whatever the token.
+1. Leave the defaults: fox, jumps, over, fox with sinusoidal position. Slot 0 shows the input $[0.4681, 0.8423, 1.4437, 1.2660]$ and slot 3 shows $[0.6092, -1.1477, 1.4737, 1.2656]$, the step 7 numbers. The footer says the two input rows are different, because the position rows for slot 0 and slot 3 are different.
+2. Set position to none. The two fox rows become $[0.4681, -0.1577, 1.4437, 0.2660]$ and the footer says identical. Without a position signal the model cannot tell the first fox from the last.
+3. Keep position on and change slot 0 to dog (ID 1). The token row is $[0.8487, 0.6920, -0.3160, -2.1152]$. Slot 0 adds the position row $[0, 1, 0, 1]$, so the input is $[0.8487, 1.6920, -0.3160, -1.1152]$. Slot 0 always adds exactly 1 to dimensions 2 and 4, whatever the token.
 
 ## Common mistakes
 
@@ -590,9 +596,9 @@ Pick a token for each of four slots and watch the input row change, because the 
 ## Practice questions
 
 <details>
-<summary><strong>Q1 (Easy).</strong> With the 6 x 3 table in this chapter, what is the input matrix for "dog over fox"?</summary>
+<summary><strong>Q1 (Easy).</strong> With the $6 \times 3$ table in this chapter, what is the input matrix for "dog over fox"?</summary>
 
-The IDs are dog = 1, over = 5, fox = 2, so `[1, 5, 2]`. Take rows 1, 5 and 2 in that order: `[0.92, 1.58, 1.30]`, `[-2.84, -0.78, -1.41]`, `[1.28, -0.20, -0.16]`. The result is a 3 x 3 matrix, because `n = 3` and `d = 3`.
+The IDs are dog = 1, over = 5, fox = 2, so $[1, 5, 2]$. Take rows 1, 5 and 2 in that order: $[0.92, 1.58, 1.30]$, $[-2.84, -0.78, -1.41]$, $[1.28, -0.20, -0.16]$. The result is a $3 \times 3$ matrix, because $n = 3$ and $d = 3$.
 
 </details>
 
@@ -604,16 +610,16 @@ The ID is fixed by the vocabulary: "fox" is ID 2 in every sentence. Position is 
 </details>
 
 <details>
-<summary><strong>Q3 (Medium).</strong> Compute the sinusoidal encoding for position 2 with d = 4, and say why the last value is so close to 1.</summary>
+<summary><strong>Q3 (Medium).</strong> Compute the sinusoidal encoding for position 2 with $d = 4$, and say why the last value is so close to 1.</summary>
 
-The first pair uses speed 1: `sin 2 = 0.9093`, `cos 2 = -0.4161`. The second pair uses speed 1/100: `sin 0.02 = 0.02`, `cos 0.02 = 0.9998`. The second pair turns 100 times more slowly, so at position 2 its angle is only 0.02 radians, and the cosine of a tiny angle is almost 1. These are the values printed in row 2 by the code.
+The first pair uses speed 1: $\sin 2 = 0.9093$, $\cos 2 = -0.4161$. The second pair uses speed $1/100$: $\sin 0.02 = 0.02$, $\cos 0.02 = 0.9998$. The second pair turns 100 times more slowly, so at position 2 its angle is only $0.02$ radians, and the cosine of a tiny angle is almost 1. These are the values printed in row 2 by the code.
 
 </details>
 
 <details>
-<summary><strong>Q4 (Medium).</strong> A model has d = 2048 and a vocabulary of 50,000 tokens. How many parameters are in its embedding table?</summary>
+<summary><strong>Q4 (Medium).</strong> A model has $d = 2048$ and a vocabulary of 50,000 tokens. How many parameters are in its embedding table?</summary>
 
-The table has one row per token and `d` numbers per row: 50,000 x 2048 = 102,400,000 parameters. All of them are trainable.
+The table has one row per token and $d$ numbers per row: $50\,000 \times 2048 = 102\,400\,000$ parameters. All of them are trainable.
 
 </details>
 
@@ -635,11 +641,11 @@ These are listed in the course material for this module. They were not re-opened
 
 ## Check yourself
 
-- [ ] I can turn a sentence into token IDs and an `n x d` input matrix by hand.
+- [ ] I can turn a sentence into token IDs and an $n \times d$ input matrix by hand.
 - [ ] I can explain why a lookup and a one-hot multiplication give the same rows.
 - [ ] I can say what an embedding is and why the input embedding is static while contextual vectors appear inside the transformer.
 - [ ] I can explain why neither the token ID nor a plain index serves as position.
-- [ ] I can compute a sinusoidal positional encoding for a small `d` and name the three positional schemes.
+- [ ] I can compute a sinusoidal positional encoding for a small $d$ and name the three positional schemes.
 
 ## Where to go next
 

@@ -38,10 +38,10 @@ Your phone's keyboard suggests the next word as you type. That is a tiny languag
 | Term | Plain meaning | Tiny example |
 | --- | --- | --- |
 | Probabilistic language model | A model that gives probabilities to token sequences | the real sentence scores higher than the scrambled one |
-| Chain rule | Sentence probability as a product of next-token probabilities | 0.5 × 1.0 × 0.4 … |
+| Chain rule | Sentence probability as a product of next-token probabilities | $0.5 \times 1.0 \times 0.4 \dots$ |
 | Context | The tokens the model conditions on | "I am teaching" is the context for "LLMs" |
 | Self-supervised learning | Training where the label is the next token of the text itself | no human labels needed |
-| Conditional generation | Producing text given a prompt | P("positive" given a sentiment prompt) |
+| Conditional generation | Producing text given a prompt | $P(\text{positive} \mid \text{prompt})$ |
 | Decoding | Turning next-token probabilities into actual text | greedy or sampling |
 | Greedy decoding | Always take the most probable next token | the same output every time |
 | Sampling | Draw the next token at random by its probability | different outputs per run |
@@ -75,15 +75,17 @@ The corpus:
 
 Each sentence gets a start marker `<s>` and an end marker `</s>`.
 
-1. Count what follows `<s>`: "all" twice, "i" once, "three" once. So P(all | `<s>`) = 2 / 4 = 0.5.
-2. "all" is always followed by "of", "of" by "a" and "a" by "sudden": each probability is 1.0.
-3. "sudden" is followed by "i" once and "the" once: P(i | sudden) = 1 / 2 = 0.5.
-4. "notice" is followed by "three" once and "the" once: P(three | notice) = 0.5. "guys" is followed by "standing" once and "walk" once: P(standing | guys) = 0.5.
-5. "the" is followed by "sidewalk" twice, "bus" twice and "corner" once: P(sidewalk | the) = 2 / 5 = 0.4.
+1. Count what follows `<s>`: "all" twice, "i" once, "three" once. So $P(\text{all} \mid \langle s \rangle) = 2 / 4 = 0.5$.
+2. "all" is always followed by "of", "of" by "a" and "a" by "sudden": each probability is $1.0$.
+3. "sudden" is followed by "i" once and "the" once: $P(\text{i} \mid \text{sudden}) = 1 / 2 = 0.5$.
+4. "notice" is followed by "three" once and "the" once: $P(\text{three} \mid \text{notice}) = 0.5$. "guys" is followed by "standing" once and "walk" once: $P(\text{standing} \mid \text{guys}) = 0.5$.
+5. "the" is followed by "sidewalk" twice, "bus" twice and "corner" once: $P(\text{sidewalk} \mid \text{the}) = 2 / 5 = 0.4$.
 6. Every other step in sentence 1 has probability 1.0.
-7. Multiply: 0.5 × 0.5 × 0.5 × 0.5 × 0.4 = 0.0625 × 0.4 = 0.025.
+7. Multiply: $0.5 \times 0.5 \times 0.5 \times 0.5 \times 0.4 = 0.0625 \times 0.4 = 0.025$.
 
-$$P(w_1, \dots, w_n) = \prod_{i=1}^{n} P(w_i \mid w_1, \dots, w_{i-1})$$
+$$
+P(w_1, \dots, w_n) = \prod_{i=1}^{n} P(w_i \mid w_1, \dots, w_{i-1})
+$$
 
 In words: the probability of a sentence is the probability of the first word, times the probability of the second given the first, and so on to the end. A bigram model shortens each condition to the single previous word.
 
@@ -135,13 +137,13 @@ A language model assigns probabilities to a sequence of tokens. Take the example
 
 Every sentence, in any language, is a sequence of words. The word "tokens" is used here and is explained later. In plain terms, a sentence in any language is a sequence of words.
 
-We want the probability of a sequence of words. In other words, we want the probability of a sentence. Written mathematically, the probability of a sentence W, where W is made of many words and the order matters, is P(W) = P(w1, w2, …, wn).
+We want the probability of a sequence of words. In other words, we want the probability of a sentence. Written mathematically, the probability of a sentence W, where W is made of many words and the order matters, is $P(W) = P(w_1, w_2, \dots, w_n)$.
 
 Order matters. Compare two sentences with the same words. The first is "All of a sudden I noticed three guys standing on the sidewalk." The second is "On guys all I of notice sidewalk three are sudden standing there." By your knowledge of English, the second is not a properly ordered sentence. You cannot understand anything from it.
 
 The language model's task is to assign a probability to all such sequences of words. The correct sentences should get a high probability, and the incorrect ones a low probability. That is the language modelling task.
 
-We can rewrite this with the chain rule: P(w1, …, wn) = ∏ P(wi | w1, …, wi−1). In words: predict the next token well, and you can score any sentence.
+We can rewrite this with the chain rule: $P(w_1, \dots, w_n) = \prod_i P(w_i \mid w_1, \dots, w_{i-1})$. In words: predict the next token well, and you can score any sentence.
 
 The chain rule is how we write sentences. Write the first word, then the second, and so on. When I write "I am teaching", you can guess my next word: "LLMs". So you can predict any next word by looking at all the previous words. Mathematically that is the probability of the next word given all of the previous words. All of the previous words is what we call the **context**. "I am teaching" is the context, and now you can guess that the next word is "LLMs".
 
@@ -187,8 +189,8 @@ The Transformer used in an LLM is a decoder-based architecture. There is no enco
 
 Take the Transformer decoder and put a head on top of it, so that, given the input "The sentiment of the sentence 'I like Jackie Chan' is", the model outputs the sentiment. That input is called the **context**. Now ask: what is the probability that the language model outputs "positive", and what is the probability that it outputs "negative"?
 
-- P("positive" | "The sentiment of the sentence 'I like Jackie Chan' is:")
-- P("negative" | "The sentiment of the sentence 'I like Jackie Chan' is:")
+- $P(\text{positive} \mid \text{"The sentiment of the sentence 'I like Jackie Chan' is:"})$
+- $P(\text{negative} \mid \text{"The sentiment of the sentence 'I like Jackie Chan' is:"})$
 
 The probability of the token "positive" is conditioned on the text, and here the text is that sentence. Likewise for "negative". That is called conditional generation of text. It converts sentiment classification into language modelling. The head here is the language-modelling head, which scores every token in the vocabulary. There is no separate classifier.
 
@@ -208,9 +210,11 @@ Recap softmax from machine learning. With 10 classes in your data set, softmax g
 
 Think of the vocabulary as a dictionary: all the unique words that appear in it. Vocabulary is covered in more detail later. For each word in the vocabulary there is a probability, and softmax gives this probability distribution over all classes. We pick the highest probability, and that becomes the next-token prediction. So the model assigns a distribution over all the words of the vocabulary, not only the following words.
 
-A small softmax by hand: three tokens with scores 2, 1 and 0. Exponentiate: e² = 7.389, e¹ = 2.718, e⁰ = 1. The sum is 11.107. Divide: 0.665, 0.245 and 0.090.
+A small softmax by hand: three tokens with scores 2, 1 and 0. Exponentiate: $e^2 = 7.389$, $e^1 = 2.718$, $e^0 = 1$. The sum is $11.107$. Divide: $0.665$, $0.245$ and $0.090$.
 
-$$\text{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}$$
+$$
+\text{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
 
 In words: make every score positive by exponentiating it, then divide by the total so the results add up to 1.
 
@@ -442,7 +446,7 @@ It also shows what sampling costs. "i notice three guys walk on the bus stops" i
 - `rng.choice(len(words), p=probs)` is sampling: it draws an index with the given probabilities. The seeded `default_rng(0)` makes the five samples repeatable.
 - `max_len=20` stops a loop that never reaches `</s>`; sample 3 shows how a bigram model can circle ("standing on the bus standing on the bus").
 
-Finally, we cast sentiment classification as next-token prediction. A tiny PyTorch model is trained to predict the token after a sentiment prompt, over its whole vocabulary, and we compare P("positive") with P("negative").
+Finally, we cast sentiment classification as next-token prediction. A tiny PyTorch model is trained to predict the token after a sentiment prompt, over its whole vocabulary, and we compare $P(\text{positive})$ with $P(\text{negative})$.
 
 ```python
 import torch
@@ -505,7 +509,7 @@ i do not like jackie chan  P(positive)=0.998 P(negative)=0.002 top next token='p
 
 **Reading the output.** The model's output is a probability over all 28 vocabulary tokens, not over two classes; "positive" and "negative" are just two of them. On "i like jackie chan" and "i hate jackie chan" the right label takes essentially all the probability, and it is the top next token. Both phrasings were in the 36 training prompts, so this checks the mechanism, not generalisation.
 
-The third line is the failure. "i do not like jackie chan" gets P(positive) = 0.998. The training data never contained a negation, so "do" and "not" have untrained embeddings and "like" dominates the average. The model is confidently wrong. Real LLMs handle negation because their training corpus is full of it; a small model trained for one task knows only what its data showed. Measure on the phrasings your users actually write.
+The third line is the failure. "i do not like jackie chan" gets $P(\text{positive}) = 0.998$. The training data never contained a negation, so "do" and "not" have untrained embeddings and "like" dominates the average. The model is confidently wrong. Real LLMs handle negation because their training corpus is full of it; a small model trained for one task knows only what its data showed. Measure on the phrasings your users actually write.
 
 **Line by line.**
 
@@ -520,7 +524,7 @@ Move the temperature and watch the next-word probabilities sharpen or flatten, b
 <BitsNextTokenLab />
 
 :::note Added for this site
-Temperature is covered in the module on LLM inference. Here it is applied to the bigram counts as P(w) proportional to count^(1/T), which is the same as dividing the log-scores by T before softmax. At T = 1 the probabilities are the plain count ratios of the worked example.
+Temperature is covered in the module on LLM inference. Here it is applied to the bigram counts as $P(w) \propto \text{count}^{1/T}$, which is the same as dividing the log-scores by $T$ before softmax. At $T = 1$ the probabilities are the plain count ratios of the worked example.
 :::
 
 **What each control does.**
@@ -542,14 +546,14 @@ Temperature is covered in the module on LLM inference. Here it is applied to the
 - **Reading a probability of 0 as "impossible".** The bigram model gives 0 to the sensible sentence "the bus stops on the sidewalk". Zero there means "unseen", not "wrong". Count-based models need smoothing; neural models avoid hard zeros by sharing information through embeddings.
 - **Measuring training data in documents.** Documents feel like the natural unit of a corpus. LLM data, prices and limits are all counted in tokens, and documents vary hugely in length. Always quote token counts.
 - **Using an LLM because it can do the task.** One model for every task is convenient. A BERT-style classifier or a small model may be cheaper, faster and good enough. Choose by budget, infrastructure and objective, and measure.
-- **Trusting confident probabilities.** P(positive) = 0.998 looks certain. The third code block shows that a model can be that confident and wrong on input unlike its training data. Probabilities describe the model's belief, not the truth.
+- **Trusting confident probabilities.** $P(\text{positive}) = 0.998$ looks certain. The third code block shows that a model can be that confident and wrong on input unlike its training data. Probabilities describe the model's belief, not the truth.
 
 ## Practice questions
 
 <details>
-<summary><strong>Q1 (Easy).</strong> Using the bigram counts from the worked example, what is P("sidewalk" | "the") and P("corner" | "the")?</summary>
+<summary><strong>Q1 (Easy).</strong> Using the bigram counts from the worked example, what is $P(\text{sidewalk} \mid \text{the})$ and $P(\text{corner} \mid \text{the})$?</summary>
 
-"the" is followed by sidewalk twice, bus twice and corner once, 5 times in all. P(sidewalk | the) = 2 / 5 = 0.4 and P(corner | the) = 1 / 5 = 0.2. The three probabilities (0.4, 0.4, 0.2) add up to 1, as a next-token distribution must.
+"the" is followed by sidewalk twice, bus twice and corner once, 5 times in all. $P(\text{sidewalk} \mid \text{the}) = 2 / 5 = 0.4$ and $P(\text{corner} \mid \text{the}) = 1 / 5 = 0.2$. The three probabilities $(0.4, 0.4, 0.2)$ add up to 1, as a next-token distribution must.
 
 </details>
 
@@ -561,23 +565,23 @@ Parameters (billions, for example Llama 3 from 8B to 405B), training data (trill
 </details>
 
 <details>
-<summary><strong>Q3 (Medium).</strong> With the same bigram model, compute P("three guys walk on the sidewalk").</summary>
+<summary><strong>Q3 (Medium).</strong> With the same bigram model, compute $P(\text{three guys walk on the sidewalk})$.</summary>
 
-P(three | `<s>`) = 1 / 4 = 0.25. P(guys | three) = 1. P(walk | guys) = 1 / 2 = 0.5. P(on | walk) = 1. P(the | on) = 1. P(sidewalk | the) = 0.4. P(`</s>` | sidewalk) = 1. The product is 0.25 × 0.5 × 0.4 = 0.05. In words: only the three steps with a real choice reduce the probability.
+$P(\text{three} \mid \langle s \rangle) = 1 / 4 = 0.25$. $P(\text{guys} \mid \text{three}) = 1$. $P(\text{walk} \mid \text{guys}) = 1 / 2 = 0.5$. $P(\text{on} \mid \text{walk}) = 1$. $P(\text{the} \mid \text{on}) = 1$. $P(\text{sidewalk} \mid \text{the}) = 0.4$. $P(\langle /s \rangle \mid \text{sidewalk}) = 1$. The product is $0.25 \times 0.5 \times 0.4 = 0.05$. In words: only the three steps with a real choice reduce the probability.
 
 </details>
 
 <details>
 <summary><strong>Q4 (Medium).</strong> Write sentiment classification and question answering as next-token prediction. What is the context in each case?</summary>
 
-Sentiment: the context is "The sentiment of the sentence 'I like Jackie Chan' is:", and you compare P("positive" | context) with P("negative" | context). QA: the context is "Q: Who wrote the book 'The Origin of Species'? A:", and the model generates the answer tokens one by one. In both cases the prompt is the only task-specific part.
+Sentiment: the context is "The sentiment of the sentence 'I like Jackie Chan' is:", and you compare $P(\text{positive} \mid \text{context})$ with $P(\text{negative} \mid \text{context})$. QA: the context is "Q: Who wrote the book 'The Origin of Species'? A:", and the model generates the answer tokens one by one. In both cases the prompt is the only task-specific part.
 
 </details>
 
 <details>
 <summary><strong>Q5 (Stretch).</strong> A model gives next-token scores 2, 1 and 0 to three tokens. What are the greedy choice and the probabilities a sampler would use? Over 1,000 samples, roughly how often is the least likely token chosen?</summary>
 
-Softmax gives 0.665, 0.245 and 0.090. Greedy always picks the first token. A sampler picks the third about 0.090 × 1,000 = 90 times out of 1,000. In words: sampling keeps less likely tokens in play in proportion to their probability, which is where variety comes from.
+Softmax gives $0.665$, $0.245$ and $0.090$. Greedy always picks the first token. A sampler picks the third about $0.090 \times 1000 = 90$ times out of 1,000. In words: sampling keeps less likely tokens in play in proportion to their probability, which is where variety comes from.
 
 </details>
 

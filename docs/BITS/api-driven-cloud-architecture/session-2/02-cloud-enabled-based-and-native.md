@@ -164,6 +164,17 @@ Zero downtime and 99.99 per cent availability are targets that the cloud makes e
 
 - **Evolution**: cloud-enabled first, then cloud-based, now cloud-native. That is why cloud-native applications came into the picture.
 
+```mermaid
+flowchart TD
+    Q1["Does the core application still run on your own servers or a mainframe?"]
+    Q1 -->|"yes, only a few features call cloud APIs"| E["Cloud-enabled"]
+    Q1 -->|"no, it runs on cloud infrastructure"| Q2["Was it redesigned into independent services<br/>packaged as containers?"]
+    Q2 -->|"no, same monolith moved to EC2 or Azure"| B["Cloud-based"]
+    Q2 -->|"yes, services, containers, CI/CD"| N["Cloud-native"]
+    E -->|"lift and shift"| B
+    B -->|"redesign for the cloud"| N
+```
+
 ## What cloud-native means
 
 - **Cloud-native** is how applications use the cloud: they are built and operated to use cloud computing capabilities.
@@ -182,6 +193,13 @@ Zero downtime and 99.99 per cent availability are targets that the cloud makes e
   - **DevOps at the top**: development, testing and release automation through CI/CD.
 - **Relationship between layers**: the application is developed independently, packaged as a container, run on cloud infrastructure and finally deployed using an automated pipeline.
 
+```mermaid
+flowchart LR
+    A["Develop a service<br/>independently"] --> B["Package it as a<br/>container image"]
+    B --> C["Run it on cloud<br/>infrastructure"]
+    C --> D["Deploy through an<br/>automated pipeline"]
+```
+
 ## Cloud-native compared with cloud-based
 
 - **Focus** of the course is cloud-native. The comparison covers three areas: design, implementation, pricing.
@@ -196,6 +214,14 @@ Zero downtime and 99.99 per cent availability are targets that the cloud makes e
   - Timeouts.
   - Redundant instances.
 - **Circuit breaker**: prevents repeated requests to a service that is failing, so that cascading failures are avoided.
+
+```mermaid
+flowchart LR
+    C["Closed:<br/>requests pass through"] -->|"failures reach the threshold"| O["Open:<br/>requests rejected, none sent"]
+    O -->|"cooldown ends"| T["Try the service again"]
+    T -->|"success"| C
+    T -->|"failure"| O
+```
 - **Cloud-based** was designed for availability.
 
 ### Implementation
@@ -215,7 +241,7 @@ Zero downtime and 99.99 per cent availability are targets that the cloud makes e
 - **No guarantee** that one approach is always cheaper than another. The differences are in architecture, deployment automation, flexibility and utilisation.
 
 :::note Correction
-The course slide says cloud-based costs more because the team owns the whole stack: compute such as EC2, storage, and monitoring and logging services. Read this together with the point above: cost depends on how the application is built and used, so measure it rather than assume.
+The course material says cloud-based costs more because the team owns the whole stack: compute such as EC2, storage, and monitoring and logging services. Read this together with the point above: cost depends on how the application is built and used, so measure it rather than assume.
 :::
 
 ## Examples of cloud-native applications
@@ -228,6 +254,16 @@ The course slide says cloud-based costs more because the team owns the whole sta
 - **Separate responsibilities**: user authentication, recommendations, playback management, billing.
 - **Resilient architecture**: if one service fails, users can continue watching videos even if recommendations are not available.
 - **This is fault isolation**: if one service is not working, the other services continue to work.
+
+```mermaid
+flowchart LR
+    U["Viewer"] --> P["Playback service"]
+    U --> R["Recommendation service"]
+    U --> A["Authentication service"]
+    U --> Bi["Billing service"]
+    P -->|"works"| V["Video keeps streaming"]
+    R -.->|"down"| X["Recommendations missing,<br/>nothing else affected"]
+```
 
 ### Uber
 
@@ -259,7 +295,7 @@ The course slide says cloud-based costs more because the team owns the whole sta
 | Envoy | A high-performance proxy, used in a service mesh |
 | Argo CD | GitOps-based continuous delivery |
 
-- **Incubating projects** (the slide says 37):
+- **Incubating projects** (the course material says 37):
 
 | Project | What it does |
 | --- | --- |
@@ -272,25 +308,25 @@ The course slide says cloud-based costs more because the team owns the whole sta
 
 ## More from the course material
 
-- **Cloud-enabled slide**: legacy applications, built traditionally in a monolithic fashion, depending on local resources and hardware (on-premises), integrating with services hosted on the cloud. They cannot take advantage of factors like scalability because the underlying architecture remains monolithic. Example: mainframe applications.
-- **Cloud-based slide**: applications moved to the cloud to use its capabilities, with no redesign needed. Advantages: pay for what is used, scale up and down, zero downtime.
-- **Definitions of cloud-native** quoted on the slide:
+- **Cloud-enabled**: legacy applications, built traditionally in a monolithic fashion, depending on local resources and hardware (on-premises), integrating with services hosted on the cloud. They cannot take advantage of factors like scalability because the underlying architecture remains monolithic. Example: mainframe applications.
+- **Cloud-based**: applications moved to the cloud to use its capabilities, with no redesign needed. Advantages: pay for what is used, scale up and down, zero downtime.
+- **Definitions of cloud-native** quoted in the course material:
   - Red Hat: a collection of small, independent and loosely coupled services.
   - VMware: an approach to building and running applications that exploits the advantages of the cloud computing delivery model.
   - IBM: less about where an application resides and more about how it is built and deployed.
   - Summary: cloud-native is born in the cloud. Cloud is about where we compute, cloud-native is about how.
 - **Cloud-native applications are**: architected to run in a public cloud (AWS, GCP, Azure), built using cloud-based technologies, accessible and scalable, and let developers deliver new services continuously, more quickly and easily.
-- **Examples slide figures**:
+- **Example figures**:
   - Netflix decided to go cloud-native in 2016 and shifted to microservices.
   - Uber has over 4,000 independent microservices, monitored with Prometheus.
-  - Airbnb operates in 65,000 cities and, as of 2022, deploys 3,500 microservices per week.
-- **Focus areas slide**: design (cloud-native must think about failure, reliability), implementation (container images), pricing (consumption-based).
+  - Airbnb operates in 65,000 cities and, as of 2017, deploys 3,500 microservices per week.
+- **Focus areas**: design (cloud-native must think about failure, reliability), implementation (container images), pricing (consumption-based).
 
 ## Code you can run
 
 ### The three models side by side
 
-The first block stores the lecture's statements about the three models in a table and prints it. A tiny classifier then applies the same ideas to three example applications.
+The first block stores the course's statements about the three models in a table and prints it. A tiny classifier then applies the same ideas to three example applications.
 
 ```python
 KINDS = {
@@ -412,7 +448,7 @@ print(f"Requests that actually reached the failing service: {calls_to_recommenda
   - Catching `RuntimeError` separately from `ConnectionError` tells apart "request not sent" from "request failed".
 
 :::note Added for this site
-The retry-after-cooldown behaviour is the common design of a circuit breaker. The class named the breaker and its purpose, not this exact algorithm.
+The retry-after-cooldown behaviour is the common design of a circuit breaker. The course names the breaker and its purpose, not this exact algorithm.
 :::
 
 ## Common mistakes

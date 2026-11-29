@@ -59,7 +59,7 @@ import Infographic from '@site/src/components/Infographic';
   - It may be JSON or XML.
 - **Methods**: REST uses the HTTP methods, the same ones seen in HTTP: `GET`, `POST`, `PUT`, `DELETE`.
 - **Constraints**: REST also has a set of constraints that an API must follow.
-- **Response format**: the same student can be returned as XML or as JSON (see the slide content below).
+- **Response format**: the same student can be returned as XML or as JSON (see the sections below).
 
 ### Architecture of a REST system
 
@@ -78,6 +78,15 @@ import Infographic from '@site/src/components/Infographic';
   - It retrieves the relevant data from the database. This is where `GET` is used.
   - It may use any verb, depending on the operation wanted.
   - It communicates through the defined API and returns the response.
+
+```mermaid
+flowchart LR
+  C["Client<br/>browser or mobile app"] -->|"GET /institute/students/101"| S["API server"]
+  S -->|"identify the resource"| R["Resource: student 101"]
+  R -->|"read"| D[("Database")]
+  D -->|"student data"| S
+  S -->|"200 and JSON or XML"| C
+```
 
 ### REST examples
 
@@ -149,6 +158,21 @@ import Infographic from '@site/src/components/Infographic';
   - Example: a user has 20 posts. First the profile is requested, then the posts for that profile, then for each post all its comments.
 - REST APIs are not useful in these cases. GraphQL was introduced to overcome this drawback of REST.
 
+```mermaid
+flowchart TB
+  subgraph REST["REST: 1 + 1 + N requests"]
+    direction TB
+    A1["Client"] -->|"1. GET /users/userId"| A2["Profile"]
+    A1 -->|"2. GET /users/userId/posts"| A3["Posts"]
+    A1 -->|"3. GET /posts/postId/comments, once per post"| A4["Comments"]
+  end
+  subgraph GQL["GraphQL: 1 request"]
+    direction TB
+    B1["Client"] -->|"one query on /graphql"| B2["GraphQL server"]
+    B2 --> B3["Profile, posts and comments in one JSON reply"]
+  end
+```
+
 ## GraphQL
 
 - **Main idea**: GraphQL lets a client request related information with a single query.
@@ -174,6 +198,14 @@ import Infographic from '@site/src/components/Infographic';
 - **Step 2**: the client sends the GraphQL operation through an HTTP `POST`.
 - **Step 3**: the server checks the query against the schema.
 - **Step 4**: the server returns the response.
+
+```mermaid
+flowchart LR
+  Q["Client sends HTTP POST<br/>with a GraphQL operation"] --> V{"Valid against<br/>the schema?"}
+  V -->|"no"| E["Error returned,<br/>no resolver runs"]
+  V -->|"yes"| X["Resolvers fetch data<br/>from databases and services"]
+  X --> J["JSON response with<br/>only the requested fields"]
+```
 
 **A reader would ask: How is the schema information retrieved, and how does the server know which schema to fetch the data from?**
 
@@ -238,6 +270,23 @@ import Infographic from '@site/src/components/Infographic';
 - With self-managed GraphQL, the organisation manages the server.
 - You get greater control and more customisation flexibility.
 
+| Point | Fully managed (AppSync) | Self-managed (Apollo Server on Lambda, GraphQL Java) |
+| --- | --- | --- |
+| Who runs the GraphQL server | The cloud provider | Your organisation |
+| Infrastructure work | Little: no provisioning, availability or scaling to handle | You manage the server |
+| Front door in the AWS example | AppSync itself | Amazon API Gateway, then AWS Lambda running Apollo Server |
+| Control and customisation | Lower | Greater |
+| Team focus | Schema, data sources, resolvers, behaviour | Those, plus operating the server |
+
+```mermaid
+flowchart LR
+  U["Users"] --> M{"Who runs the<br/>GraphQL server?"}
+  M -->|"provider: AppSync"| AS["AWS AppSync"]
+  M -->|"you: Apollo Server"| AG["API Gateway"] --> AL["Lambda with<br/>Apollo Server"]
+  AS --> B["DynamoDB, API Gateway order service,<br/>Lambda inventory service, Aurora pricing"]
+  AL --> B
+```
+
 **A reader would ask: What kind of control does self-managed give?**
 
 - Infrastructure control.
@@ -269,7 +318,7 @@ A normal GraphQL query or mutation is an ordinary request and response over HTTP
 
 ## More from the course material
 
-### REST on the slides
+### REST in the course material
 
 - **Architectural style**: REST is the architecture of the web, proposed by Roy Fielding in 2000.
 - **Everything is a resource**: web pages, images, videos, PDFs and dynamic business data, each identified by a URI.
@@ -306,7 +355,7 @@ curl -X GET "https://www.bits.edu/institute/students/123"
 ```
 
 - Guidelines for REST API design are listed in a freeCodeCamp article on REST API best practices and endpoint design examples.
-- The benefits slide adds one drawback not spoken in class: reduced availability.
+- One further drawback is reduced availability (an addition).
 
 ### Why RESTful APIs matter for this course
 
@@ -323,7 +372,7 @@ curl -X GET "https://www.bits.edu/institute/students/123"
   - `@strawberry.type`: a decorator that defines GraphQL types that map to Python classes.
   - `@strawberry.field`: marks a method that should be exposed as a field in the GraphQL schema, so a GraphQL client can query it directly.
 
-### GraphQL on the slides
+### GraphQL in the course material
 
 - **Scenario**: fetch a user profile, their posts and the comments on the posts, from a social media application.
 - **REST**:
@@ -339,7 +388,7 @@ curl -X GET "https://www.bits.edu/institute/students/123"
   - **Map to schema definition**: before processing requests, the server defines a schema in the GraphQL Schema Definition Language (SDL). It lists the data types clients can query and the relationships between them, and acts as a blueprint that server and client both understand.
   - **Validation, execution and response**: the server validates the request against the schema so it only asks for supported data. It executes the request on the `/graphql` endpoint, talks to the databases or data sources, and forms a JSON response.
 
-The query, the data model and the response from the slides:
+The query, the data model and the response:
 
 ```graphql
 query {
@@ -374,6 +423,33 @@ query {
 ```
 
 - One query replaces the three REST calls.
+
+### The AWS real example, field by field
+
+The AWS architecture blog example (the source is the AWS Architecture Blog article "What to consider when modernizing APIs with GraphQL on AWS") shows one JSON answer whose parts come from different back ends:
+
+```json
+{
+  "data": {
+    "profile": { "id": "133434as434d", "name": "Ada Lovelace", "username": "adal" },
+    "order": [
+      { "upc": "1", "name": "Table", "price": 899, "inStock": true, "shippingEstimate": 50 },
+      { "upc": "2", "name": "Couch", "price": 1299, "inStock": false, "shippingEstimate": 0 }
+    ]
+  }
+}
+```
+
+| Part of the answer | Back end that supplies it |
+| --- | --- |
+| `profile` | Amazon DynamoDB (user profiles) |
+| `order` (the order items) | Amazon API Gateway (order service) |
+| `inStock` | AWS Lambda (inventory service) |
+| `price` | Amazon Aurora (pricing) |
+
+- The API consumers are front-end clients or other back-end services.
+- They make one request, and the GraphQL layer fills each field from its own service.
+- The diagram marks the arrows for `inStock` and `price` to Lambda and Aurora, so one order item is assembled from several services.
 
 ## Code you can run
 
@@ -548,7 +624,7 @@ bad field: None [GraphQLError("Cannot query field 'email' on type 'User'.", loca
   - `graphql_sync(schema, source)`: validates the query against the schema, then executes it.
 
 :::note Added for this site
-The two demos use the Python standard library and `graphql-core` so they run offline. The class demo used Strawberry (code-first) for GraphQL; `graphql-core` shows the same ideas schema-first and was run with the versions installed in the course environment.
+The two demos use the Python standard library and `graphql-core` so they run offline. A code-first alternative for GraphQL is Strawberry; `graphql-core` shows the same ideas schema-first and was run with the versions installed in the course environment.
 :::
 
 ## Common mistakes
@@ -593,6 +669,20 @@ It validates the query against the schema. If the query asks for a field the sch
 <summary><strong>Q5 (Stretch).</strong> Your organisation has a small team and no one to run servers. Which GraphQL option on AWS fits, and what do you give up?</summary>
 
 AWS AppSync, the fully managed option. The provider handles provisioning, availability and scaling. You give up some control and customisation, for example free choice of server framework, which the self-managed option (Apollo Server and others) allows.
+
+</details>
+
+<details>
+<summary><strong>Q6 (Medium).</strong> In the AWS example, which service supplies the `price` field of an order item, and which supplies `inStock`?</summary>
+
+`price` comes from Amazon Aurora (pricing) and `inStock` from AWS Lambda (inventory service). One GraphQL request hides this from the client.
+
+</details>
+
+<details>
+<summary><strong>Q7 (Medium).</strong> Why does REST need four endpoints for create, delete, retrieve and update of a project, while GraphQL needs one?</summary>
+
+REST gives each operation its own method and URI, each with a handler. GraphQL has a single `/graphql` endpoint, and the request object says which handler (create, delete, get or update) runs.
 
 </details>
 

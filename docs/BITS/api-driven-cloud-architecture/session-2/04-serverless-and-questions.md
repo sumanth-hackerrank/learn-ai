@@ -1,10 +1,10 @@
 ---
 id: bits-api-s2-serverless
-title: "Monolith revisited, serverless computing and questions from the room"
+title: "Serverless computing and exam questions"
 sidebar_label: "4 · Serverless"
 sidebar_position: 4
 slug: /bits/api-driven-cloud-architecture/session-2/serverless-computing
-description: "Monolithic hell against microservice pipelines, the move back to a monolith, serverless and function as a service with AWS Lambda, and the questions raised at the end of the class."
+description: "Monolithic hell against microservice pipelines, the move back to a monolith, an introduction to serverless and function as a service with AWS Lambda, and the exam pattern."
 tags: [bits, api, serverless]
 ---
 
@@ -15,8 +15,8 @@ import Infographic from '@site/src/components/Infographic';
 :::tip Before you start
 - You should know what a monolith and a microservice are: [Monolith and microservices](/docs/bits/api-driven-cloud-architecture/session-2/monolith-and-microservices).
 - You should know the difference between cloud-enabled, cloud-based and cloud-native: [Cloud-enabled, cloud-based and cloud-native](/docs/bits/api-driven-cloud-architecture/session-2/cloud-enabled-based-and-native).
-- Reading time about 25 minutes, plus 5 minutes for the demo.
-- After this chapter you can explain function as a service, name the three parts of a serverless stack, say what a cold start is, and answer the course questions on state, effort and the exam.
+- Reading time about 15 minutes.
+- After this chapter you can explain function as a service, name the three parts of a serverless stack, explain why Lambda is stateless, and say how the exam is set. The service-by-service tour, the five steps of Lambda, the demo and the drawbacks in detail are in [Serverless and Lambda](/docs/bits/api-driven-cloud-architecture/session-3/serverless-and-lambda).
 :::
 
 ## In brief
@@ -37,7 +37,6 @@ import Infographic from '@site/src/components/Infographic';
 | API gateway | The front door that routes a request to the right function | Client calls the gateway, the gateway calls Lambda |
 | Stateless | The function keeps nothing between requests | Order data lives in DynamoDB, not in the function |
 | Cold start | The extra delay when a new container must be created | First request after a quiet period is slower |
-| Vendor lock-in | Your design depends on one provider's services | Code written around Lambda is hard to move |
 
 ## Monolithic hell: the food ordering example
 
@@ -83,8 +82,9 @@ import Infographic from '@site/src/components/Infographic';
   - Sometimes a monolith is simpler, faster and cheaper than a distributed, microservice-based design, as in this case.
 
 :::note Added for this site
-This case comes from a public engineering write-up by the Prime Video team. The 90 percent figure is the one stated in the class; it was not rechecked here.
+This case comes from a public engineering write-up by the Prime Video team. The 90 percent figure is the one stated in the course; it was not rechecked here.
 :::
+
 
 ## Serverless computing
 
@@ -99,7 +99,8 @@ This case comes from a public engineering write-up by the Prime Video team. The 
 
 - **Reading the figure**: input source (S3 bucket), then the trigger, then the Lambda function, then the output (resized image in another S3 bucket).
 
-## The serverless workflow
+
+## Serverless workflow and the document example
 
 - **Input source**: think of it as a user or client.
 - **Managed services**: the application can be constructed from managed services instead of maintaining an application server.
@@ -110,23 +111,20 @@ This case comes from a public engineering write-up by the Prime Video team. The 
   - The function queries the database and returns the response.
 - **Division of work**: the developer's focus is only the application logic. The provider manages the infrastructure.
 - **Focus on the core product**: developers can use Azure Functions, Google Cloud Functions or AWS Lambda. AWS Lambda is the example here.
-
-<Infographic src="/img/bits-api/s2-serverless-lambda-flow.png" alt="Numbered flow: code, event sources such as S3, API Gateway, DynamoDB, SNS, Kinesis, CloudFront, SES, CloudTrail and a mobile app, then AWS Lambda, then many parallel function copies, then a dollar sign for billing" caption="Many different event sources can feed one Lambda function, and the provider runs as many copies as the load needs." />
-
-- **Reading the figure**: 1 your code, 2 the event sources that can trigger it, 3 Lambda, 4 copies of the function run in parallel, 5 you pay only for what ran.
-
-## The AWS Lambda example
-
-- **The scenario**: a user uploads a document.
+- **The document scenario**: a user uploads a document.
   - The document is stored in an S3 bucket.
   - The upload event triggers AWS Lambda.
   - Lambda processes the document and stores the metadata in a database, maybe DynamoDB.
 - **Benefit**: the developer does not maintain a running VM for the processing.
-- This is the basic serverless architecture.
 
-<Infographic src="/img/bits-api/s2-serverless-more-than-compute.png" alt="AWS serverless services in three bands: compute (Lambda, Fargate), data stores (S3, Aurora Serverless, DynamoDB) and integration (EventBridge, API Gateway, SQS, SNS, Step Functions, AppSync)" caption="Read the three bands from top to bottom: compute, data stores, integration." />
+```mermaid
+flowchart LR
+  U["User uploads a document"] --> S["S3 bucket"]
+  S -->|"upload event"| L["AWS Lambda<br/>processes the document"]
+  L --> D[("DynamoDB<br/>metadata")]
+```
 
-- **Reading the figure**: serverless is more than compute. It also covers storage and the services that connect the parts.
+For the full list of AWS serverless services and the five steps of a Lambda function, see [Serverless and Lambda](/docs/bits/api-driven-cloud-architecture/session-3/serverless-and-lambda).
 
 ## The serverless stack
 
@@ -169,7 +167,7 @@ flowchart LR
 - **By default** Lambda is stateless. Each request is processed independently.
 
 :::note Correction
-A warm container may be reused for a later request, so values kept in memory can sometimes survive. Never rely on that. Treat every invocation as if it started fresh, and keep shared data in external storage. The demo below shows both.
+A warm container may be reused for a later request, so values kept in memory can sometimes survive. Never rely on that. Treat every invocation as if it started fresh, and keep shared data in external storage. The experiment below shows both.
 :::
 
 ## Function as a service, recap
@@ -181,8 +179,8 @@ A warm container may be reused for a later request, so values kept in memory can
 
 ## A reader would ask: is there a simple example?
 
-- A simple worked example is covered in a separate webinar session.
-- The demo in this chapter ([below](#code-you-can-run)) also shows the idea.
+- A full worked example is given in [Serverless and Lambda](/docs/bits/api-driven-cloud-architecture/session-3/serverless-and-lambda).
+- The experiment in this chapter ([below](#code-you-can-run)) also shows the idea.
 
 ## A reader would ask: if cloud-based is a monolith deployed on cloud, why is there hardware effort?
 
@@ -194,10 +192,6 @@ A warm container may be reused for a later request, so values kept in memory can
   - But it depends on the architecture. A monolith can be cloud-based, and microservices can be cloud-based too.
   - So it depends on the architecture or application design.
 - **Effort**: the effort is decided accordingly, by the architecture and the application design.
-
-## Course administration
-
-- **Slides**: the slides for the first session are uploaded. The second session's slides will follow, and the handout as well.
 
 ## A reader would ask: what kind of questions come in the exam?
 
@@ -211,17 +205,26 @@ A warm container may be reused for a later request, so values kept in memory can
   - The basics come first. Then machine learning APIs: RAG chatbots, and APIs used in computer vision and speech processing.
   - The coming sessions focus on those. These first sessions are the very basics.
 
+:::tip What is examined
+Expect scenario-based questions: a situation is given and you answer from it, for example identify a monolith or a microservice design and say which would perform better. There are no numericals, and a few small code snippets may appear in later sessions.
+:::
+
 ## A reader would ask: this overlaps an earlier course. Will it continue like that? Is the exam the same pattern?
 
 - **Overlap**: the initial content is the basics, so the course starts there. Some portions are similar to the earlier course.
 - **Going forward**: the course is more on machine-learning-based APIs.
 - **Exam pattern**: as already said, it is scenario-based.
 
+## Closing remarks
+
+- **What comes next**: the content so far is the basics. Going forward the course turns to machine learning APIs, such as RAG chatbots and the APIs used in computer vision and speech processing.
+- **Next session**: [Microservices in depth](/docs/bits/api-driven-cloud-architecture/session-3/microservices-in-depth) continues the architecture topics.
+
 ## More from the course material
 
-The slide content below adds detail to the chapter, for revision.
+The material below adds detail to the chapter, for revision.
 
-- **Slide: Serverless computing, definition**
+- **Serverless computing, definition**
   - An application deployment paradigm that lets applications run on demand, consuming only the resources required to execute them.
   - Build and run applications and services without managing infrastructure.
   - Developers can focus on their core product.
@@ -232,14 +235,14 @@ The slide content below adds detail to the chapter, for revision.
 
 - **Reading the figure**: the layers run from business logic, API, messaging and orchestration, storage and databases, compute, down to physical infrastructure. Serverless hands the lower layers to the provider.
 
-- **Slide: Serverless stack**
+- **Serverless stack**
   - When building serverless applications, AWS Lambda is one of the main candidates for running the application code.
   - To complete a serverless stack you need a compute service, a database service and an HTTP gateway service.
   - Lambda fills the primary role of the compute service on AWS.
   - It integrates with many other AWS services. With API Gateway, DynamoDB and RDS it forms the basis of serverless solutions on AWS.
   - Lambda supports many popular languages and runtimes, so it fits a wide range of serverless developers.
 
-- **Slide: Demo of a serverless application**
+- **Demo of a serverless application**
   - AWS Lambda (Get and Post functions) is the serverless compute.
   - Amazon DynamoDB is the serverless database.
   - Amazon API Gateway is the HTTP gateway service.
@@ -247,18 +250,19 @@ The slide content below adds detail to the chapter, for revision.
 
 <Infographic src="/img/bits-api/s2-serverless-demo-arch.png" alt="A client application sends an HTTP request to Amazon API Gateway, which routes a GET to one Lambda function and a POST to another, both reading and writing Amazon DynamoDB" caption="One gateway, two functions (GET and POST), one table." />
 
-- **Reading the figure**: the client sends an HTTP request and gets an HTTP response. The gateway sends GET (REST API) to one function and POST (REST API) to another. Both use DynamoDB.
+- **Reading the figure**: the client sends an HTTP request and gets an HTTP response. The gateway sends GET (REST API) to one function and POST (REST API) to another. Both use DynamoDB. The walk-through of the demo is in [Serverless and Lambda](/docs/bits/api-driven-cloud-architecture/session-3/serverless-and-lambda).
 
-- **Slide: Drawbacks of serverless deployment**
+- **Drawbacks of serverless deployment**
   - It is not the best scenario for long-running applications, because you have no control over the environment.
   - Vendor lock-in.
   - Cold start.
-    - AWS Lambda typically keeps containers alive for a while (the slide says 30 to 45 minutes).
+    - AWS Lambda typically keeps containers alive for a while (the course material says 30 to 45 minutes).
     - For a new request, if the function is not running in a warmed container, a new container is created. That is the cold start.
     - The cost is latency: more time to execute the request.
+  - Each drawback is explained in [Serverless and Lambda](/docs/bits/api-driven-cloud-architecture/session-3/serverless-and-lambda).
 
 :::warning Keep-alive time is not a guarantee
-The slide gives 30 to 45 minutes. The provider can change how long it keeps a container, and the documentation does not promise a fixed time. Design as if any call may be cold.
+The course material gives 30 to 45 minutes. The provider can change how long it keeps a container, and the documentation does not promise a fixed time. Design as if any call may be cold.
 :::
 
 ### Some MCQs on serverless
@@ -279,9 +283,10 @@ The slide gives 30 to 45 minutes. The provider can change how long it keeps a co
    - A) The function runs instantly without delay. B) A new container is created because there is no existing warm container. C) The function fails. D) The function is triggered several times.
    - **Answer: B.**
 
+
 ## Code you can run
 
-The demo is a toy dispatcher. It has a handler function, like a Lambda handler, and it starts a fresh container for each event unless warm reuse is switched on. It prints which container served each event, so you can see cold starts, warm reuse and statelessness. It uses only the standard library.
+The experiment is a toy dispatcher. It has a handler function, like a Lambda handler, and it starts a fresh container for each event unless warm reuse is switched on. It prints which container served each event, so you can see cold starts, warm reuse and statelessness. It uses only the standard library.
 
 ```python
 import json
@@ -385,7 +390,7 @@ rows in external store: {"o1": "pizza"}
 - **Keeping state inside the function.** It works on a warm container, then vanishes at a cold start. Use DynamoDB, S3 or RDS.
 - **"Microservices are always better."** The video monitoring case saved 90 percent after consolidating. Choose from requirements.
 - **Using serverless for long-running work.** You have no control over the environment. Choose another model for long jobs.
-- **Ignoring lock-in and cold starts.** They are the two named drawbacks. Plan for both.
+- **Ignoring lock-in and cold starts.** They are the two other named drawbacks. Plan for both, as explained in [Serverless and Lambda](/docs/bits/api-driven-cloud-architecture/session-3/serverless-and-lambda).
 
 ## Practice questions
 
@@ -424,10 +429,10 @@ Probably not. Serverless is not the best scenario for long-running applications 
 - I can explain that serverless still uses servers, run by the provider.
 - I can describe the request path from client to gateway to function to database.
 - I can explain why Lambda is stateless and where state goes.
-- I can define cold start and name the two other drawbacks.
+- I can define cold start and name the other two drawbacks from the course material.
 - I can say how the exam is set: scenario based, with small code snippets possible later.
 
 ## Where to go next
 
-- Next: [DevOps, CI/CD, GitOps and containers](/docs/bits/api-driven-cloud-architecture/session-2/devops-gitops-containers).
-- Related: [Monolith and microservices](/docs/bits/api-driven-cloud-architecture/session-2/monolith-and-microservices).
+- Next: [Microservices in depth](/docs/bits/api-driven-cloud-architecture/session-3/microservices-in-depth).
+- Related: [Serverless and Lambda](/docs/bits/api-driven-cloud-architecture/session-3/serverless-and-lambda) and [Monolith and microservices](/docs/bits/api-driven-cloud-architecture/session-2/monolith-and-microservices).

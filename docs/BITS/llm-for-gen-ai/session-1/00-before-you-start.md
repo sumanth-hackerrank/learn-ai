@@ -58,7 +58,7 @@ flowchart LR
 
 **In simple words.** Think of a supermarket receipt. You want to know which item you bought most often, so you tally each item. The item with the biggest tally is the most frequent one. A word that appears 10 times in a document has a frequency of 10.
 
-**A tiny example.** A corpus (a collection of text) holds five words with these counts: hug 10, pug 5, pun 12, bun 4, hugs 5. How often do the letters "u" then "g" sit side by side? They do in hug (10), pug (5) and hugs (5), so the pair is seen 10 + 5 + 5 = 20 times. The pair "u" then "n" is in pun (12) and bun (4), so 16 times. The first pair wins.
+**A tiny example.** A corpus (a collection of text) holds five words with these counts: hug 10, pug 5, pun 12, bun 4, hugs 5. How often do the letters "u" then "g" sit side by side? They do in hug (10), pug (5) and hugs (5), so the pair is seen $10 + 5 + 5 = 20$ times. The pair "u" then "n" is in pun (12) and bun (4), so 16 times. The first pair wins.
 
 **Why this session needs it.** Byte-pair encoding repeatedly merges the most frequent pair, as in [Tokenization](/docs/bits/llm-for-gen-ai/session-1/tokenization).
 
@@ -67,7 +67,7 @@ flowchart LR
 <details>
 <summary>The word "cat" appears 7 times and "cats" 3 times. How often is the pair "a" then "t" seen?</summary>
 
-Both words contain "at", so 7 + 3 = 10 times.
+Both words contain "at", so $7 + 3 = 10$ times.
 
 </details>
 
@@ -77,9 +77,9 @@ Both words contain "at", so 7 + 3 = 10 times.
 
 **A tiny example.** You guess a three-word sentence. The first word is right with probability 0.5, the second with 1.0 given the first, and the third with 0.4 given the first two. The whole sentence has probability:
 
-```python
-0.5 * 1.0 * 0.4
-```
+$$
+0.5 \times 1.0 \times 0.4 = 0.2
+$$
 
 which is 0.2. Each step only needs the words before it. Multiplying numbers below 1 always makes the result smaller, so long sentences get very small probabilities.
 
@@ -90,7 +90,7 @@ which is 0.2. Each step only needs the words before it. Multiplying numbers belo
 <details>
 <summary>A next word has probabilities 0.6 and 0.3 for two candidates. What is left for all other words together?</summary>
 
-The probabilities sum to 1, so the rest share 1 - 0.6 - 0.3 = 0.1.
+The probabilities sum to 1, so the rest share $1 - 0.6 - 0.3 = 0.1$.
 
 </details>
 
@@ -115,16 +115,16 @@ The probabilities sum to 1, so the rest share 1 - 0.6 - 0.3 = 0.1.
 
 **In simple words.** A vector is just a list of numbers, such as `[0.9, 0.1]`. Picture a map: two numbers say how far east and how far north. The dot product multiplies matching positions and adds them. Cosine similarity divides the dot product by the lengths of both vectors, so it measures the angle between them. It is near 1 when two lists point the same way and near 0 when they are unrelated.
 
-**A tiny example.** Take cat `[0.9, 0.1]`, dog `[0.8, 0.2]` and apple `[0.1, 0.9]`. The dot product of cat and dog is 0.9 × 0.8 + 0.1 × 0.2 = 0.74. Each length is the square root of the sum of squares. Dividing gives a cosine of 0.991, so they are very alike. For cat and apple the dot product is 0.18 and the cosine is 0.220.
+**A tiny example.** Take cat $[0.9, 0.1]$, dog $[0.8, 0.2]$ and apple $[0.1, 0.9]$. The dot product of cat and dog is $0.9 \times 0.8 + 0.1 \times 0.2 = 0.74$. Each length is the square root of the sum of squares. Dividing gives a cosine of $0.991$, so they are very alike. For cat and apple the dot product is $0.18$ and the cosine is $0.220$.
 
 **Why this session needs it.** An embedding is a vector, and similar words have a high cosine, in [Token embeddings and positional encoding](/docs/bits/llm-for-gen-ai/session-1/embeddings).
 
 **Check yourself.**
 
 <details>
-<summary>What is the dot product of `[1, 2]` and `[3, 4]`?</summary>
+<summary>What is the dot product of $[1, 2]$ and $[3, 4]$?</summary>
 
-1 × 3 + 2 × 4 = 11.
+$1 \times 3 + 2 \times 4 = 11$.
 
 </details>
 
@@ -134,13 +134,11 @@ The probabilities sum to 1, so the rest share 1 - 0.6 - 0.3 = 0.1.
 
 **A tiny example.** A table E has three rows (one per word) and two columns:
 
-```text
-row 0: [0.1, 0.2]
-row 1: [0.4, 0.9]
-row 2: [0.7, 0.3]
-```
+$$
+E = \begin{bmatrix} 0.1 & 0.2 \\ 0.4 & 0.9 \\ 0.7 & 0.3 \end{bmatrix}
+$$
 
-E is 3 by 2. The list of row numbers `[1, 2]` fetches rows 1 and 2, and stacks them into a new table X of shape 2 by 2: `[0.4, 0.9]` over `[0.7, 0.3]`. The number of rows grows with the text length, but the columns stay at 2.
+$E$ is $3 \times 2$. The list of row numbers $[1, 2]$ fetches rows 1 and 2, and stacks them into a new table $X$ of shape $2 \times 2$: $[0.4, 0.9]$ over $[0.7, 0.3]$. The number of rows grows with the text length, but the columns stay at 2.
 
 **Why this session needs it.** The embedding layer is a table lookup whose output has one row per token, in [Token embeddings and positional encoding](/docs/bits/llm-for-gen-ai/session-1/embeddings).
 
@@ -149,7 +147,7 @@ E is 3 by 2. The list of row numbers `[1, 2]` fetches rows 1 and 2, and stacks t
 <details>
 <summary>A table has 50,000 rows and 768 columns. How many numbers does it hold?</summary>
 
-50,000 × 768 = 38,400,000.
+$50\,000 \times 768 = 38\,400\,000$.
 
 </details>
 
@@ -157,7 +155,7 @@ E is 3 by 2. The list of row numbers `[1, 2]` fetches rows 1 and 2, and stacks t
 
 **In simple words.** Sine and cosine are two smooth waves that rise and fall forever, like the height of a child on a swing. Feed in a number (an angle in radians) and each gives back a value between -1 and 1. Different positions along the wave give different pairs of values, so the pair works as a tag for "where am I".
 
-**A tiny example.** At 0, sine is 0 and cosine is 1. At 1, sine is 0.8415 and cosine is 0.5403. So the tag for position 0 is `[0, 1]` and for position 1 is `[0.8415, 0.5403]`. The two tags differ, which is all a position tag has to do.
+**A tiny example.** At 0, sine is $0$ and cosine is $1$. At 1, sine is $0.8415$ and cosine is $0.5403$. So the tag for position 0 is $[0, 1]$ and for position 1 is $[0.8415, 0.5403]$. The two tags differ, which is all a position tag has to do.
 
 **Why this session needs it.** The original Transformer builds its positional encoding from sines and cosines, in [Token embeddings and positional encoding](/docs/bits/llm-for-gen-ai/session-1/embeddings).
 
@@ -174,7 +172,7 @@ Sine is 0 and cosine is 1.
 
 **In simple words.** A model is a machine with many adjustable dials called parameters. Training shows the model examples, measures how wrong its answer is, and turns the dials a little to shrink the error. Repeat this millions of times. It is like a cook adjusting salt after each taste.
 
-**A tiny example.** A toy model predicts a bill as `w` times the number of items. With 3 items the true bill is 12, so the best dial is `w = 4`. If `w = 1` the model says 3, which is 9 too low, so training raises `w`. A table of 6 words by 3 numbers has 18 parameters, and training adjusts all of them.
+**A tiny example.** A toy model predicts a bill as $w$ times the number of items. With 3 items the true bill is 12, so the best dial is $w = 4$. If $w = 1$ the model says 3, which is 9 too low, so training raises $w$. A table of 6 words by 3 numbers has 18 parameters, and training adjusts all of them.
 
 **Why this session needs it.** The embedding table and the Transformer are trained together with the language model, as the [NLP primer](/docs/bits/llm-for-gen-ai/nlp-primer) and [Questions and answers](/docs/bits/llm-for-gen-ai/session-1/questions) explain. Attention and the Transformer come from your deep-learning course.
 
@@ -183,7 +181,7 @@ Sine is 0 and cosine is 1.
 <details>
 <summary>A table has 5 rows and 4 columns. How many parameters does it have?</summary>
 
-5 × 4 = 20.
+$5 \times 4 = 20$.
 
 </details>
 
@@ -192,29 +190,29 @@ Sine is 0 and cosine is 1.
 | Term | Plain meaning | Tiny example |
 | --- | --- | --- |
 | Language model | A model that gives a probability to the next token | After "the" it favours "cat" over "banana" |
-| Chain rule | Sentence probability is the product of next-token probabilities | 0.5 × 1.0 × 0.4 = 0.2 |
+| Chain rule | Sentence probability is the product of next-token probabilities | $0.5 \times 1.0 \times 0.4 = 0.2$ |
 | Token | A piece of text the model reads as one unit | "un" is a subword of "unhappiness" |
 | Vocabulary | The full list of tokens a model knows | 50,000 entries, each with an ID |
 | BPE | Build the vocabulary by merging the most frequent pair, again and again | u and g become "ug" |
 | Merge rule | One learned "glue these two" instruction | (h, ug) becomes "hug" |
 | Byte-level BPE | BPE that starts from the 256 byte values | "m" is always byte 109 |
 | Token ID | The position of a token in the vocabulary | "fox" is ID 2 |
-| Embedding | A vector that captures the meaning of a token | cat is `[0.9, 0.1]` |
-| Positional encoding | Numbers added to say where a token sits | position 1 adds `[0.8415, 0.5403, 0.01, 1.0]` |
+| Embedding | A vector that captures the meaning of a token | cat is $[0.9, 0.1]$ |
+| Positional encoding | Numbers added to say where a token sits | position 1 adds $[0.8415, 0.5403, 0.01, 1.0]$ |
 
 ## Quick self-test
 
 <details>
 <summary><strong>Q1.</strong> A word appears 12 times and another 4 times, and both contain the pair "u" then "n". How often is the pair seen?</summary>
 
-12 + 4 = 16 times.
+$12 + 4 = 16$ times.
 
 </details>
 
 <details>
 <summary><strong>Q2.</strong> Three next-token steps have probabilities 0.5, 0.5 and 0.2. What is the sentence probability?</summary>
 
-0.5 × 0.5 × 0.2 = 0.05.
+$0.5 \times 0.5 \times 0.2 = 0.05$.
 
 </details>
 
@@ -235,7 +233,7 @@ The two tokens have similar meanings.
 <details>
 <summary><strong>Q5.</strong> A text of 4 tokens is looked up in a table with 3 columns. What shape is the result?</summary>
 
-4 by 3: one row per token, 3 numbers each.
+$4 \times 3$: one row per token, 3 numbers each.
 
 </details>
 

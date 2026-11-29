@@ -43,7 +43,7 @@ Imagine a restaurant with a huge, perfect recipe book. A new customer wants the 
 | Adapter | A small trainable module inserted into a frozen transformer | Down projection, activation, up projection |
 | Bottleneck | A narrow middle layer between two wide ones | 1024, then 24, then 1024 |
 | Frozen | Weights that are not updated during training | The pre-trained transformer layers |
-| Residual (skip) connection | The input is added back to the output of a block | Output = input + adapter(input) |
+| Residual (skip) connection | The input is added back to the output of a block | $\text{Output} = \text{input} + \text{adapter}(\text{input})$ |
 | Open-weight model | A model whose weights are released, so you can train it | Llama; closed services cannot be fine-tuned |
 
 ## Big picture
@@ -75,19 +75,19 @@ PEFT attacks both bills with one move. Keep the pre-trained weights frozen and t
 
 Take one fully connected layer of a transformer with 1,024 inputs and 1,024 outputs, and a bottleneck adapter with 24 nodes in the middle.
 
-1. The layer is a 1,024 x 1,024 weight matrix. Training it directly means updating 1,024 x 1,024 = 1,048,576 numbers.
-2. The adapter first shrinks the vector from 1,024 to 24 numbers. This is a 1,024 x 24 matrix: 24,576 numbers.
+1. The layer is a $1024 \times 1024$ weight matrix. Training it directly means updating $1024 \times 1024 = 1\,048\,576$ numbers.
+2. The adapter first shrinks the vector from 1,024 to 24 numbers. This is a $1024 \times 24$ matrix: 24,576 numbers.
 3. A nonlinear activation, for example ReLU (keep positive numbers, turn negatives into 0), acts on the 24 numbers. It has no parameters.
-4. The adapter then expands 24 numbers back to 1,024. This is a 24 x 1,024 matrix: 24,576 numbers.
-5. Add the two matrices: 24,576 + 24,576 = 49,152 trainable numbers.
-6. Compare: 49,152 / 1,048,576 = 0.0469, about 4.7%, or 21.3 times fewer.
+4. The adapter then expands 24 numbers back to 1,024. This is a $24 \times 1024$ matrix: 24,576 numbers.
+5. Add the two matrices: $24\,576 + 24\,576 = 49\,152$ trainable numbers.
+6. Compare: $49\,152 / 1\,048\,576 = 0.0469$, about 4.7%, or 21.3 times fewer.
 
-Now the residual connection with tiny numbers. Let the input be x = (1, 2, 3, 4) and let the adapter produce (2, -2, 1, 0) from it.
+Now the residual connection with tiny numbers. Let the input be $x = (1, 2, 3, 4)$ and let the adapter produce $(2, -2, 1, 0)$ from it.
 
-7. Output = input + adapter(input) = (1 + 2, 2 - 2, 3 + 1, 4 + 0) = (3, 0, 4, 4).
-8. If the adapter produced all zeros, the output would be (1, 2, 3, 4): the block would pass the input through unchanged.
+7. $\text{Output} = \text{input} + \text{adapter}(\text{input}) = (1 + 2,\ 2 - 2,\ 3 + 1,\ 4 + 0) = (3, 0, 4, 4)$.
+8. If the adapter produced all zeros, the output would be $(1, 2, 3, 4)$: the block would pass the input through unchanged.
 
-In words: the adapter learns a small correction that is added to what the frozen model already computes, and its width m sets how many numbers it can use to describe that correction.
+In words: the adapter learns a small correction that is added to what the frozen model already computes, and its width $m$ sets how many numbers it can use to describe that correction.
 
 ## Why full fine-tuning is infeasible
 
@@ -190,15 +190,15 @@ flowchart TB
 - The adapter has a first fully connected layer, called the **down projection**; then a nonlinear activation; then another fully connected layer, called the **up projection**. Adapters are, in effect, a multi-layer perceptron (MLP, a network of fully connected layers), which you know from neural networks.
 - Picture a classical network with an input, one hidden layer and an output. The input comes from the transformer's fully connected layer, say 1,024 nodes. The bottleneck layer has only 24 nodes. That is the down projection, 1,024 to 24.
 - The up projection converts the 24 nodes back to 1,024. In between sits a nonlinear activation, for example ReLU; any activation function can go there.
-- The advantage: without the adapter, you would update the whole fully connected layer, 1,024 x 1,024 parameters. With the bottleneck adapter and its residual connection (a standard skip connection) you update only the adapter.
-- In matrix terms the input goes through a 1,024 x 24 matrix and the output through a 24 x 1,024 matrix. Just two layers, so only 49,152 parameters are updated, compared with 1,048,576 without the adapter.
+- The advantage: without the adapter, you would update the whole fully connected layer, $1024 \times 1024$ parameters. With the bottleneck adapter and its residual connection (a standard skip connection) you update only the adapter.
+- In matrix terms the input goes through a $1024 \times 24$ matrix and the output through a $24 \times 1024$ matrix. Just two layers, so only 49,152 parameters are updated, compared with 1,048,576 without the adapter.
 - That is why it is called a bottleneck adapter: it reduces the size of the network whose weights you train.
 - This is a general design: down projection, nonlinear activation, up projection. Implementations differ in details.
 - LoRA uses this concept of adapters, which is why the literature talks about LoRA adapters.
 - You are adding additional parameters on top of the pre-trained weights, but how you add them is the interesting part. It is mathematically strong, which is why LoRA-based fine-tuning performs on par with complete full fine-tuning.
 
 :::note Correction
-The adapter has 49,152 trainable weights, not "40,29,152", and the layer it sits beside is 1,024 x 1,024, not "104 into 1024". The sum is 1,024 x 24 + 24 x 1,024 = 49,152, which the first code block below prints. Bias vectors add 24 + 1,024 = 1,048 more numbers if you include them, giving 50,200.
+The adapter has 49,152 trainable weights, not "40,29,152", and the layer it sits beside is $1024 \times 1024$, not "104 into 1024". The sum is $1024 \times 24 + 24 \times 1024 = 49\,152$, which the first code block below prints. Bias vectors add $24 + 1024 = 1048$ more numbers if you include them, giving 50,200.
 :::
 
 :::note Added for this site
@@ -294,7 +294,7 @@ input and output shapes: (2, 1024) (2, 1024)
 with the up projection at zero, output equals input: True
 ```
 
-**Reading the output.** The totals match the hand count: 24,576 + 24,576 = 49,152, which is 4.69% of 1,048,576. The width table shows that the saving shrinks as the bottleneck widens: at m = 512 the adapter has exactly as many parameters as the layer it sits next to, so it saves nothing. A bottleneck is only a saving while m is well below d / 2. The last line is the residual connection at work: with a zero up projection the block returns its input unchanged.
+**Reading the output.** The totals match the hand count: $24\,576 + 24\,576 = 49\,152$, which is 4.69% of 1,048,576. The width table shows that the saving shrinks as the bottleneck widens: at $m = 512$ the adapter has exactly as many parameters as the layer it sits next to, so it saves nothing. A bottleneck is only a saving while $m$ is well below $d / 2$. The last line is the residual connection at work: with a zero up projection the block returns its input unchanged.
 
 **Line by line.**
 
@@ -380,7 +380,7 @@ frozen backbone unchanged after training: True
 output moved by adapters, mean abs change: 0.8576
 ```
 
-**Reading the output.** Four blocks with two adapters each have 8,768 trainable parameters out of 208,704, which is 4.20%. Each adapter has 64 x 8 + 8 + 8 x 64 + 64 = 1,096 numbers (weights plus biases), and 8 adapters give 8,768. The loss falls from 2.0469 to 1.4489 although 95.8% of the model never moves. The equality check prints `True`: every frozen tensor is bit-for-bit identical after training. A wrong implementation would show `False` here, for example if the optimiser had been given all parameters. The adapters moved the output by a mean absolute change of 0.8576, so a small trained part really does steer the frozen part. This is a toy regression on random data, so the numbers show the mechanism, not task quality.
+**Reading the output.** Four blocks with two adapters each have 8,768 trainable parameters out of 208,704, which is 4.20%. Each adapter has $64 \times 8 + 8 + 8 \times 64 + 64 = 1\,096$ numbers (weights plus biases), and 8 adapters give 8,768. The loss falls from 2.0469 to 1.4489 although 95.8% of the model never moves. The equality check prints `True`: every frozen tensor is bit-for-bit identical after training. A wrong implementation would show `False` here, for example if the optimiser had been given all parameters. The adapters moved the output by a mean absolute change of 0.8576, so a small trained part really does steer the frozen part. This is a toy regression on random data, so the numbers show the mechanism, not task quality.
 
 **Line by line.**
 
@@ -448,7 +448,7 @@ reparameterisation (LoRA r=4 on c_attn): trainable 2,048 of 138,240 (1.48%)
 addition (2 adapters per block, m=8): trainable 4,384, total 140,576 (3.12%)
 ```
 
-**Reading the output.** Every family cuts the trained part sharply, but not equally. Training only the biases touches 1.08% of the weights. Training the last block alone touches 36.70%, so "selective" says little about size: it depends on what you select. LoRA adds 2,048 parameters (1.48% of the new total). The addition row is computed from the adapter formula, 2 blocks x 2 adapters x (2 x 64 x 8 + 8 + 64) = 4,384; we did not build that model here, since the previous block already did. Parameter count is not quality: this block does not train any of these variants, so it says nothing about which one learns a task best.
+**Reading the output.** Every family cuts the trained part sharply, but not equally. Training only the biases touches 1.08% of the weights. Training the last block alone touches 36.70%, so "selective" says little about size: it depends on what you select. LoRA adds 2,048 parameters (1.48% of the new total). The addition row is computed from the adapter formula, $2 \text{ blocks} \times 2 \text{ adapters} \times (2 \times 64 \times 8 + 8 + 64) = 4\,384$; we did not build that model here, since the previous block already did. Parameter count is not quality: this block does not train any of these variants, so it says nothing about which one learns a task best.
 
 **Line by line.**
 
@@ -481,7 +481,7 @@ Addition (adapters, prompt tuning, prefix tuning), selective tuning (layer freez
 <details>
 <summary><strong>Q2 (Easy).</strong> An adapter has a bottleneck of 24 between 1,024 and 1,024. How many weights does it have, ignoring biases?</summary>
 
-1,024 x 24 for the down projection plus 24 x 1,024 for the up projection: 24,576 + 24,576 = 49,152.
+$1024 \times 24$ for the down projection plus $24 \times 1024$ for the up projection: $24\,576 + 24\,576 = 49\,152$.
 
 </details>
 
@@ -495,7 +495,7 @@ None of the original ones. The backbone is frozen and only the adapter parameter
 <details>
 <summary><strong>Q4 (Medium).</strong> For which bottleneck width does a 1,024-wide adapter save nothing?</summary>
 
-When 2 x 1,024 x m equals 1,024 x 1,024, so m = 512. The table printed that row: 1,048,576, which is 100.00%. Any width below 512 saves something.
+When $2 \times 1024 \times m$ equals $1024 \times 1024$, so $m = 512$. The table printed that row: 1,048,576, which is 100.00%. Any width below 512 saves something.
 
 </details>
 

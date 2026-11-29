@@ -27,14 +27,14 @@ flowchart LR
 **Point.** The last hidden vector times the transposed embedding table gives one score per vocabulary token; softmax makes probabilities; all of it runs inside a fixed context length.
 
 - In 30 seconds: final card compared with every drawer of the catalogue; closest match scores highest; softmax gives percentages; best is next word; tokens that fit at once are the context length.
-- Words: hidden state (`1 x d`), LM head (unembedding plus softmax), unembedding matrix (`d x V`), logits, softmax, greedy decoding, weight tying, teacher forcing, context length.
-- The idea: a `d`-vector is far too small for tens of thousands of tokens, so project it with a `d x V` matrix (the embedding table on its side); a row pointing the same way as `h` scores high.
-- Worked example (toy 6 x 3 table, `h = [1.0, 0.5, 0.0]`):
-  - shapes `1 x 3` times `3 x 6` gives `1 x 6`;
-  - dog `1.0 x 0.92 + 0.5 x 1.58 + 0 x 1.30 = 1.71`; brown `0.34 - 0.09 = 0.25`;
+- Words: hidden state ($1 \times d$), LM head (unembedding plus softmax), unembedding matrix ($d \times V$), logits, softmax, greedy decoding, weight tying, teacher forcing, context length.
+- The idea: a $d$-vector is far too small for tens of thousands of tokens, so project it with a $d \times V$ matrix (the embedding table on its side); a row pointing the same way as $h$ scores high.
+- Worked example (toy $6 \times 3$ table, $h = [1.0, 0.5, 0.0]$):
+  - shapes $1 \times 3$ times $3 \times 6$ gives $1 \times 6$;
+  - dog $1.0 \times 0.92 + 0.5 \times 1.58 + 0 \times 1.30 = 1.71$; brown $0.34 - 0.09 = 0.25$;
   - logits brown 0.25, dog 1.71, fox 1.18, jumps 0.085, lazy -0.995, over -3.23;
   - exp values 1.284, 5.529, 3.254, 1.089, 0.370, 0.040, sum 11.565;
-  - dog 5.529 / 11.565 = 0.478, over 0.003; probabilities 0.111, 0.478, 0.281, 0.094, 0.032, 0.003;
+  - dog $5.529 / 11.565 = 0.478$, over 0.003; probabilities 0.111, 0.478, 0.281, 0.094, 0.032, 0.003;
   - greedy picks dog.
 - Recap, language modelling: probabilistic LM is old (n-grams, neural LMs, RNNs); now the transformer; the task is the probability of the next token.
 - Recap, tokenization: most popular is byte-pair encoding and byte-level BPE; the vocabulary is built when the tokenizer is trained; every model ships its own tokenizer (build vocab, tokenize corpus, train, publish as open weights or API).
@@ -42,30 +42,30 @@ flowchart LR
 - The embedding matrix is a learnable parameter, like CNN filters becoming learnable.
 - Positional embeddings recapped: original transformer sinusoidal; GPT-2 era learned positions; today RoPE (covered in module 3).
 - LM head:
-  - input is the last position of the last layer of `L` layers; head on top makes it a language model;
+  - input is the last position of the last layer of $L$ layers; head on top makes it a language model;
   - output is a distribution over the vocabulary; greedy decoding takes the highest (decoding algorithms in modules 4 and 5);
   - unembedding makes scores; decoding chooses a token; they are not the same.
-- Softmax and logits: output `1 x |V|`; softmax keeps dimensions, so the input (logits) is `1 x |V|`.
-- `1 x d` to `1 x V`: hidden layers keep size `1 x d` (d = model or embedding dimension; Llama 4096, GPT-2 768); need a `d x V` projection.
-  - `u = h E^T`, `y = softmax(u)`. In words: one dot product per vocabulary row, then probabilities summing to 1.
+- Softmax and logits: output $1 \times \lvert V \rvert$; softmax keeps dimensions, so the input (logits) is $1 \times \lvert V \rvert$.
+- $1 \times d$ to $1 \times V$: hidden layers keep size $1 \times d$ ($d$ = model or embedding dimension; Llama 4096, GPT-2 768); need a $d \times V$ projection.
+  - $u = h E^T$, $y = \mathrm{softmax}(u)$. In words: one dot product per vocabulary row, then probabilities summing to 1.
 - Weight tying: reuse the embedding table, transposed, as the output matrix; a token keeps one learned representation at input and output; fewer parameters.
   - Toy head: 18 parameters tied, 36 untied.
   - Warning: tied means one matrix, count once; whether a model ties is in its config (`tie_word_embeddings`); the chapter did not open any config.
 - Training versus inference:
-  - inference uses only the last position; training applies the head at every position in parallel (`n x |V|`);
-  - Llama 3 8B: `d = 4096`, vocabulary 128,256, table 525,336,576 parameters, about 525 million.
+  - inference uses only the last position; training applies the head at every position in parallel ($n \times \lvert V \rvert$);
+  - Llama 3 8B: $d = 4096$, vocabulary 128,256, table 525,336,576 parameters, about 525 million.
   - Unembedding needs no position encoding (hidden state already holds it). Last token only, because it predicts what comes next.
 - Unrolled: training predicts "modelling", then "head", then ":" from growing prefixes; inference feeds each predicted token back; training uses teacher forcing (feedback connection not needed); decoder-only, every position predicts its next token, in parallel in training.
 - Context length: maximum tokens processed together; example "tell me something about LLMs." is 6 tokens; generation appends tokens; GPT-2 a few hundred to a thousand tokens (read the model card).
 - Course slides:
-  - softmax `y` uses: probability of a text by the chain rule; generation (greedy takes highest, sampling draws from `y`);
-  - head has `d x |V|` parameters; 256,000 vocabulary at the same `d` gives 1,048,576,000; untied Llama 3 8B sizes 2 x 525,336,576 = 1,050,673,152;
-  - context budget: 8,192 - 7,000 = 1,192 tokens left for the answer; versions of a family differ.
+  - softmax $y$ uses: probability of a text by the chain rule; generation (greedy takes highest, sampling draws from $y$);
+  - head has $d \times \lvert V \rvert$ parameters; 256,000 vocabulary at the same $d$ gives 1,048,576,000; untied Llama 3 8B sizes $2 \times 525{,}336{,}576 = 1{,}050{,}673{,}152$;
+  - context budget: $8{,}192 - 7{,}000 = 1{,}192$ tokens left for the answer; versions of a family differ.
   - Added note: a learned position table with 8 rows has no row for position 8, one reason for a maximum context.
 - Code results: tie True 18, False 36; training logits `(1, 4, 6)`; inference last row `(1, 6)`.
-  - Tiny transformer, context 8, 200 steps: untrained repeats "the" (tied residual makes the input row score highest; loss 13.644 against `ln 9 = 2.197`); trained loss 0.029; 2,496 parameters.
+  - Tiny transformer, context 8, 200 steps: untrained repeats "the" (tied residual makes the input row score highest; loss 13.644 against $\ln 9 = 2.197$); trained loss 0.029; 2,496 parameters.
   - Surprise: from "the" it continues "lazy dog" (one-token context is ambiguous, greedy commits); from "fox" it recites correctly; a 9th token raises `IndexError`.
-- Lab: temperature 0.5 gives dog 0.693, over 0.000; temperature 2.0 gives dog 0.329, over 0.028 (ranking unchanged); `h = [-1, 0, 0]` makes over 0.738.
+- Lab: temperature 0.5 gives dog 0.693, over 0.000; temperature 2.0 gives dog 0.329, over 0.028 (ranking unchanged); $h = [-1, 0, 0]$ makes over 0.738.
 
 ## Chapter 2: Landscape and pre-training objectives
 
@@ -75,13 +75,13 @@ flowchart LR
 - Words: pre-training, post-training, self-supervised, training token, MLM, CLM, teacher forcing, cross-entropy, perplexity, encoder-only / decoder-only / encoder-decoder.
 - Idea: cover the next word, guess, uncover; to guess well the model learns grammar, facts, meaning; every position is a free exercise.
 - Worked loss: probabilities 0.5, 0.25, 0.125 give 0.6931, 1.3863, 2.0794; mean 1.3863; perplexity 4.0 (geometric mean of 2, 4, 8).
-- Worked masks ("the cat sat down", "le chat assis"): encoder 16 of 16; causal `1 + 2 + 3 + 4 = 10` of 16; cross 12 of 12; causal softmax for "cat" 0.330 and 0.670, hidden pair exactly 0.
+- Worked masks ("the cat sat down", "le chat assis"): encoder 16 of 16; causal $1 + 2 + 3 + 4 = 10$ of 16; cross 12 of 12; causal softmax for "cat" 0.330 and 0.670, hidden pair exactly 0.
 - Context length and map of models:
   - BERT 512, GPT-2 1,024 (correction; from original papers, not reopened);
   - phases: early foundation models, GPT-2 era, GPT-3 era, open models; list from October 2026; track via Hugging Face model cards.
 - Questions at end of module 1:
   - context length is not configurable, input plus output fit in it;
-  - LM head output `1 x V` for one token, `N x V` for N tokens (training parallel);
+  - LM head output $1 \times V$ for one token, $N \times V$ for N tokens (training parallel);
   - capabilities are fixed in training by the publisher, nothing decided at run time;
   - teacher forcing is taught in neural-network courses; LM head is just a named piece;
   - find max context on the model card.
@@ -95,7 +95,7 @@ flowchart LR
   - decoder-only: CLM, next-token prediction ("second law of robotics :" then append "a"); blank only at the end.
 - Training versus inference: inference feeds back the model's output; training feeds true tokens (teacher forcing), so all positions compute in parallel; loss is cross-entropy per token, then averaged; final layer is still softmax.
   - Added note: parallel training works only because of the causal mask.
-- Loss and perplexity: `L = -(1/T) sum log P(w[t+1] given w[1..t])`, `Perplexity = exp(L)`. In words: average surprise, then undo the log. Lower is better.
+- Loss and perplexity: $L = -\frac{1}{T} \sum_{t} \log P(w_{t+1} \mid w_1, \dots, w_t)$, $\text{Perplexity} = \exp(L)$. In words: average surprise, then undo the log. Lower is better.
 - Modern pipeline: pre-processing (filtering, synthetic data, mixing), pre-training in stages (long-context, continued, high-quality, distillation), post-training (SFT, RLHF, DPO; the last two after the mid-semester).
   - Traditional (text only, one stage) versus modern (books, web, maths, code, multimodal, synthetic; staged: general, then reasoning, then long context); core objective same.
 - Landscape detail:
@@ -114,7 +114,7 @@ flowchart LR
   - MLM hid 2 of 9 ("the", "lazy"); CLM 8 targets from 9; span corruption input 9 to 8 tokens, target 6;
   - masks counts 16, 10, 12; causal weights row 1 is 0.33, 0.67; future weight 0.0; matches `scaled_dot_product_attention`; without mask row 0 becomes `[100, -100]`;
   - `F.cross_entropy` 1.3863 (0.6021 would mean log base 10);
-  - teacher forcing: uniform loss 2.0794 (perplexity 8), step 0 2.1089, step 100 0.0019 (1.002), masked pass equals 13 prefix runs (difference 0.0e+00), hardest position "learns" (floor `ln 2 = 0.693`);
+  - teacher forcing: uniform loss 2.0794 (perplexity 8), step 0 2.1089, step 100 0.0019 (1.002), masked pass equals 13 prefix runs (difference $0.0 \times 10^{0}$), hardest position "learns" (floor $\ln 2 = 0.693$);
   - inference five steps: "the model learns language from text .";
   - no mask: random-token floor 2.079; causal 2.083 both ways; no mask 0.146 in training, 4.409 with future hidden.
 - Lab: causal "cat" row 0.330, 0.670; "down" 0.313, 0.154, 0.220, 0.313; bidirectional "cat" 0.174, 0.352, 0.352, 0.122; `triu` bug still counts 10 of 16 but "the" sees all and "down" sees only itself.
@@ -125,8 +125,8 @@ flowchart LR
 
 - In 30 seconds: sort, remove copies, black out private details; last pages read slowly with small steps.
 - Words: corpus, filtering, de-duplication, MinHash, packing, mixture, curriculum, annealing, upsampling.
-- Worked packing (window 1,000; docs 100, 250, 750): one per row 3 rows, padding 900 + 750 + 250 = 1,900 (63%); packed stream `101 + 251 + 751 = 1,103`, two rows, 897 padding.
-- Worked annealing: `lr(s) = 0.3 x (1 - s/4)` gives 0.3, 0.225, 0.15, 0.075, 0; with gradient 2 the updates are 0.6, 0.45, 0.3, 0.15, 0.
+- Worked packing (window 1,000; docs 100, 250, 750): one per row 3 rows, padding $900 + 750 + 250 = 1{,}900$ (63%); packed stream $101 + 251 + 751 = 1{,}103$, two rows, 897 padding.
+- Worked annealing: $\text{lr}(s) = 0.3 \times (1 - s/4)$ gives 0.3, 0.225, 0.15, 0.075, 0; with gradient 2 the updates are 0.6, 0.45, 0.3, 0.15, 0.
 - Corpora: BookCorpus, Project Gutenberg (older); FineWeb 15T, RedPajama-V2 30T, Dolma 3T (OLMo), The Stack v2 (code); sizes from slides, not rechecked.
 - Raw corpus: web crawl, books, code, papers; check licences and privacy; use open data.
 - Stage 1 filtering: wrong language, low quality, spam; heuristic filters (language ID, length, block lists) or a quality classifier.
@@ -154,28 +154,28 @@ flowchart LR
 **Point.** Fit loss on cheap small models, then choose N and D for one expensive run.
 
 - In 30 seconds: bridge budget; wider bridge or foundations; small test models; curve is an estimate.
-- Words: N, D (total not unique), C, FLOP, scaling law, power law (straight on log-log), alpha (0.05 to 0.1), tokens per parameter, compute-optimal, overtraining.
+- Words: $N$, $D$ (total not unique), $C$, FLOP, scaling law, power law (straight on log-log), $\alpha$ (0.05 to 0.1), tokens per parameter, compute-optimal, overtraining.
 - Idea: Kaplan 2020 grow model much faster; Chinchilla 2022 grow equally, about 20 tokens per parameter; labs now overtrain small models.
-- Worked: Chinchilla `C = 5.88e23`; `C = 1.2e21` with `D = 20N` gives `120 N^2`, N = 3.16e9, D = 63.2e9; ten times compute gives 3.16 x each; Kaplan 10x N gives loss x 0.839 (about 16% lower).
-- Problem: bigger models and more data both buy capability but cost money; `C = 6ND`, 2 forward plus 4 backward; first scaling law Kaplan 2020, GPT-3 built on it. Dense versus MoE: use active parameters (DeepSeek-V3 37B of 671B).
+- Worked: Chinchilla $C = 5.88 \times 10^{23}$; $C = 1.2 \times 10^{21}$ with $D = 20N$ gives $120 N^2$, $N = 3.16 \times 10^{9}$, $D = 63.2 \times 10^{9}$; ten times compute gives $3.16 \times$ each; Kaplan $10 \times N$ gives loss $\times 0.839$ (about 16% lower).
+- Problem: bigger models and more data both buy capability but cost money; $C = 6ND$, 2 forward plus 4 backward; first scaling law Kaplan 2020, GPT-3 built on it. Dense versus MoE: use active parameters (DeepSeek-V3 37B of 671B).
 - Solution: predict loss for different N, D, C by small experiments; test cheap, lock the recipe; predictions are estimates, not guarantees.
-- Kaplan: `L(N) = (N_c/N)^alpha_N` and same for D, C; `alpha_N = 0.076`, `N_c = 8.8e13`, `alpha_D = 0.095`, `alpha_C = 0.050`; L(N) at 100M, 1B, 10B, 100B is 2.830, 2.376, 1.994, 1.674 (factor 0.839).
-- Counting parameters: `12 x layers x d^2` (attention `4d^2`, feed-forward `8d^2`); GPT-3 96 layers, `d = 12,288`: 173,946,175,488 (173.9B, not 175B; embeddings, biases, norms left out; Kaplan counts non-embedding).
+- Kaplan: $L(N) = (N_c/N)^{\alpha_N}$ and same for $D$, $C$; $\alpha_N = 0.076$, $N_c = 8.8 \times 10^{13}$, $\alpha_D = 0.095$, $\alpha_C = 0.050$; $L(N)$ at 100M, 1B, 10B, 100B is 2.830, 2.376, 1.994, 1.674 (factor 0.839).
+- Counting parameters: $12 \times \text{layers} \times d^2$ (attention $4d^2$, feed-forward $8d^2$); GPT-3 96 layers, $d = 12{,}288$: 173,946,175,488 (173.9B, not 175B; embeddings, biases, norms left out; Kaplan counts non-embedding).
 - GPT-3 under Kaplan: 175B on 300B tokens, 1.7 per parameter (consequence of choices, not a constant in the law). Model size matters most; depth versus width barely matters; parameters fixed first, then tokens.
-- Chinchilla: Kaplan advice for 10x compute about 5x model, 2x data (exponents `N ~ C^0.73`, `D ~ C^0.27` give 5.37 and 1.86; paper quotes 5.5 and 1.8); Kaplan path tokens per parameter 20, 6.93, 2.40, 0.83.
-  - Chinchilla: both about 3.2x (`10^0.5 = 3.1623`); exponents 0.46 to 0.54; "for every doubling of model size, double the tokens"; 20 is the ratio at its own size (1.4T / 70B).
+- Chinchilla: Kaplan advice for $10 \times$ compute about $5 \times$ model, $2 \times$ data (exponents $N \propto C^{0.73}$, $D \propto C^{0.27}$ give 5.37 and 1.86; paper quotes 5.5 and 1.8); Kaplan path tokens per parameter 20, 6.93, 2.40, 0.83.
+  - Chinchilla: both about $3.2 \times$ ($10^{0.5} = 3.1623$); exponents 0.46 to 0.54; "for every doubling of model size, double the tokens"; 20 is the ratio at its own size ($1.4\text{T} / 70\text{B}$).
   - Compute-optimal means cheapest route to a loss, not lowest loss.
-  - Chinchilla 70B beat Gopher 280B (same compute roughly: 5.04e23 vs 5.88e23 by 6ND, ratio 1.17; paper Gopher 5.76e23), GPT-3, MT-NLG.
+  - Chinchilla 70B beat Gopher 280B (same compute roughly: $5.04 \times 10^{23}$ vs $5.88 \times 10^{23}$ by 6ND, ratio 1.17; paper Gopher $5.76 \times 10^{23}$), GPT-3, MT-NLG.
 - What changed: 8B at 20 per parameter is 160B tokens; Llama 3 8B 15T, about 1,900 (1,875); test-time compute scaling (o1 2024, DeepSeek-R1 2025; thinking tokens); RL training compute.
 - Same idea each time: small experiments, extrapolate, design.
 - GPT-3-like dense 175B models are rarely used (bulky).
 - Three ways to build a domain LLM: regular pre-training on D1, continued pre-training, retraining on D1 + D2 (less popular); detail in chapter 5.
 - More: axes table; Meta used scaling laws to pick data mixtures. Overtraining: serving costs `2N` FLOPs per token; fitted formula says 8B needs 36.56T tokens to match 32B optimal; break-even after about 24T served tokens.
 - Code results:
-  - compute table: GPT-3 3.15e23, Gopher 5.04e23, MT-NLG 8.59e23 (0.5 per parameter), Chinchilla 5.88e23, Llama 3 8B 7.20e23 (more than Chinchilla);
-  - allocator: 1.2e21 gives 3.2B and 0.06T; GPT-3 ratio 240.1B on 0.41T; Llama 3 8B ratio 7.2B on 13.56T; Gopher budget r = 20 gives 69.3B and 1.39T (paper 67B and 1.5T);
-  - power-law fit on json source (14,020 characters, vocabulary 83): d = 8 to 96, losses 2.747, 2.420, 2.167, 1.839, 1.876; fit on 5 `L = 5.49 N^-0.090` (R squared 0.962); fit on first 4 `L = 6.27 N^-0.105` (0.995) predicts 1.707 for d = 96, measured 1.876 (data-limited; 2.65 positions per parameter, about 49 views per character; not tested whether undertrained or overfitting);
-  - fitted formula `L = 1.69 + 406.4/N^0.34 + 410.7/D^0.28`: Gopher 1.9933, Chinchilla 1.9366, best at 32B on 3.02T (93 per parameter) loss 1.9300; 16B needs 7.47T (7.17e23 FLOPs); 8B needs 36.56T (1.76e24); extra 1.17e24, saves 4.9e10 per served token.
+  - compute table: GPT-3 $3.15 \times 10^{23}$, Gopher $5.04 \times 10^{23}$, MT-NLG $8.59 \times 10^{23}$ (0.5 per parameter), Chinchilla $5.88 \times 10^{23}$, Llama 3 8B $7.20 \times 10^{23}$ (more than Chinchilla);
+  - allocator: $1.2 \times 10^{21}$ gives 3.2B and 0.06T; GPT-3 ratio 240.1B on 0.41T; Llama 3 8B ratio 7.2B on 13.56T; Gopher budget $r = 20$ gives 69.3B and 1.39T (paper 67B and 1.5T);
+  - power-law fit on json source (14,020 characters, vocabulary 83): $d = 8$ to $96$, losses 2.747, 2.420, 2.167, 1.839, 1.876; fit on 5 $L = 5.49 N^{-0.090}$ (R squared 0.962); fit on first 4 $L = 6.27 N^{-0.105}$ (0.995) predicts 1.707 for $d = 96$, measured 1.876 (data-limited; 2.65 positions per parameter, about 49 views per character; not tested whether undertrained or overfitting);
+  - fitted formula $L = 1.69 + \dfrac{406.4}{N^{0.34}} + \dfrac{410.7}{D^{0.28}}$: Gopher 1.9933, Chinchilla 1.9366, best at 32B on 3.02T (93 per parameter) loss 1.9300; 16B needs 7.47T ($7.17 \times 10^{23}$ FLOPs); 8B needs 36.56T ($1.76 \times 10^{24}$); extra $1.17 \times 10^{24}$, saves $4.9 \times 10^{10}$ per served token.
   - Warning: one fitted formula, ignores memory and hardware, extrapolation far outside fitted range.
 - Lab: 10x Kaplan 375.9B on 2.61T (6.93); 1000x 10,841.7B on 9.04T (0.83); Chinchilla 10x 221.4B on 4.43T.
 
@@ -184,10 +184,10 @@ flowchart LR
 **Point.** Keep pre-training on domain text mixed with general text and re-warm the learning rate, or the model forgets.
 
 - In 30 seconds: bank needs finance reader; cardiology-only doctor forgets general medicine.
-- Words: domain, D1 and D2, CPT, domain pre-training from scratch, catastrophic forgetting, replay, warm-up (0 to 3e-4 over 100 steps), cosine decay, re-warm, LoRA / PEFT.
+- Words: domain, D1 and D2, CPT, domain pre-training from scratch, catastrophic forgetting, replay, warm-up (0 to $3 \times 10^{-4}$ over 100 steps), cosine decay, re-warm, LoRA / PEFT.
 - Idea: D2 loss does not ask for D1 skill, so weights drift; brakes: replay, schedule, LoRA.
 - Worked mix (FinLLaMA 52B finance, 18B general): total 70B; ratio 2.89; general share 25.7%; exact 3:1 would be 17.5B general; batch of 128 at 25% is 32 general, 96 finance.
-- Worked schedule (peak 3e-4, 100 warm-up, 1,000 steps): step 49 is 1.5e-4; step 550 progress 0.5 gives 1.5e-4; last step nearly 0.
+- Worked schedule (peak $3 \times 10^{-4}$, 100 warm-up, 1,000 steps): step 49 is $1.5 \times 10^{-4}$; step 550 progress 0.5 gives $1.5 \times 10^{-4}$; last step nearly 0.
 - Combine D1 and D2 and retrain from scratch (second way).
 - BloombergGPT (2023): from scratch, 50B (50.6B), Chinchilla scaling for size, 363B finance and 345B general (51.27% and 48.73%, 709B total; saw 569B, about 80% of one epoch, 139,200 steps). FinLLaMA (2024): Llama 3 8B base, 52B finance, 18B general (FineWeb), about 3:1 chosen with DoReMi.
   - Correction: BloombergGPT is domain pre-training from scratch, strictly not CPT.
@@ -201,10 +201,10 @@ flowchart LR
 - Code results:
   - BloombergGPT 708B, 1.05 : 1, 14.2 tokens per parameter (569B over 50.6B is 11.2); FinLLaMA 70B, 2.89 : 1, 74.3% / 25.7%, 0.47% of a 15T run; Chinchilla for 50B would be 1,000B;
   - forgetting experiment: floors A 1.115, B 1.210, uniform 3.466 (see table below); flat high LR gives loss A 6.296, worse than uniform: confidently wrong;
-  - 5% replay is 6 of 128 sequences; 25% is 32; low peak 3e-4 learned B worse (1.549) and did not protect A (1.419); plausible reason untested;
-  - schedule: step 0 3.00e-06, 49 1.50e-04, 999 9.14e-10, 1000 6.00e-06, 1049 3.00e-04, 1499 3.66e-09; without re-warm 165,000 times lower than mean CPT rate 1.51e-04.
+  - 5% replay is 6 of 128 sequences; 25% is 32; low peak $3 \times 10^{-4}$ learned B worse (1.549) and did not protect A (1.419); plausible reason untested;
+  - schedule: step 0 $3.00 \times 10^{-6}$, 49 $1.50 \times 10^{-4}$, 999 $9.14 \times 10^{-10}$, 1000 $6.00 \times 10^{-6}$, 1049 $3.00 \times 10^{-4}$, 1499 $3.66 \times 10^{-9}$; without re-warm 165,000 times lower than mean CPT rate $1.51 \times 10^{-4}$.
   - Warning: toy two-layer model; A and B share tokens 12 to 19 with opposite habits; LoRA not tested.
-- Labs: 2% replay gives loss A 1.622; replay 0% low peak 2.649; flat with 5% replay A 1.361, B 1.288; CPT peak 1e-4 mean 5.02e-05.
+- Labs: 2% replay gives loss A 1.622; replay 0% low peak 2.649; flat with 5% replay A 1.361, B 1.288; CPT peak $10^{-4}$ mean $5.02 \times 10^{-5}$.
 
 ## Chapter 6: Pre-training recipes, costs and the base model
 
@@ -213,8 +213,8 @@ flowchart LR
 - In 30 seconds: four cooks, same oven; earlier models clean data for the big run.
 - Words: recipe, synthetic data, model-as-judge filtering, annealing (Llama 3 final 40M tokens), distillation, active parameters, GPU-hours (2,048 for 57 days about 2.8M), emergent ability, base model, instruct model.
 - Idea: pre-training is a production line; cost is active parameters times tokens.
-- Worked compute: Llama 3.1 405B `6 x 405e9 x 15.6e12 = 3.79e25`; DeepSeek-V3 `6 x 37e9 x 14.8e12 = 3.29e24`; ratio 11.5; all 671B active gives 5.96e25 (18.1x).
-- Worked mirage: 10-token answer, p = 0.5 gives 0.001, 0.9 gives 0.349, 0.98 gives 0.817.
+- Worked compute: Llama 3.1 405B $6 \times 405 \times 10^{9} \times 15.6 \times 10^{12} = 3.79 \times 10^{25}$; DeepSeek-V3 $6 \times 37 \times 10^{9} \times 14.8 \times 10^{12} = 3.29 \times 10^{24}$; ratio 11.5; all 671B active gives $5.96 \times 10^{25}$ (18.1x).
+- Worked mirage: 10-token answer, $p = 0.5$ gives 0.001, 0.9 gives 0.349, 0.98 gives 0.817.
 - CPT does not freeze weights (fine-tuning differs).
 - Recipe table (Llama 3.1 / Qwen3 / Gemma 2 / DeepSeek-V3):
 
@@ -237,7 +237,7 @@ flowchart LR
 - More: DeepSeek-V3 671B MoE, 37B active, 14.8T tokens, multi-token prediction, FP8, about 2.8M H800-hours (FP8 and 2,048 GPUs and 57 days not confirmed in abstract).
 - Llama choices: small batches early stable, large later efficient; annealing last data shapes weights; judge on a sample because too costly on trillions.
 - Qwen3 long-context mix: 75% docs 16K to 32K, 25% 4K to 16K (not rechecked). Earlier models build the next generation's data.
-- Costs table: Llama 3.1 405B dense, 15.6T, 3.8e25, up to 16K H100, about 30.8M H100-hours, BF16; DeepSeek-V3 671B MoE (37B active), 14.8T, 3.3e24, 2,048 H800, 2.8M, FP8 mixed. Why V3 efficient: 37B of 671B active, FP8.
+- Costs table: Llama 3.1 405B dense, 15.6T, $3.8 \times 10^{25}$, up to 16K H100, about 30.8M H100-hours, BF16; DeepSeek-V3 671B MoE (37B active), 14.8T, $3.3 \times 10^{24}$, 2,048 H800, 2.8M, FP8 mixed. Why V3 efficient: 37B of 671B active, FP8.
 - Parallelism: data (batches), tensor (matrix multiply), pipeline (layers), context (long sequence), expert (MoE experts); Llama 3 used tensor, context, pipeline, data on 16K GPUs; V3 pipeline, expert, data, no tensor.
 - Emergent abilities (Wei 2022): absent in small, present in large, unpredictable; sharpness and unpredictability (Schaeffer 2023); counter: metrics and statistics; with 100 questions a 0.2% skill measures 0.
 - Evolving capabilities: in-context learning (GPT-3, 2020, no weight updates); instruction following (instruction tuning); step-by-step reasoning (chain of thought; early gains near 60B to 100B, not universal; Qwen3-4B and 8B show training can substitute).
@@ -245,9 +245,9 @@ flowchart LR
 - Code results:
   - judge pipeline: 300 labelled, accuracy 1.000; pool 20,000 kept 10,401 (52.0%); agreement 0.977; good 100.0%, spam 0.0%, code 76.4% (unseen domain); judge calls 1.5%;
   - costs: 342 and 326 TFLOP/s per GPU; 57 days; 78 days for Llama if all 16,384 ran; tokens per parameter 38.5, 400 (active), 22.1 (total);
-  - mirage across nine sizes: per-token 0.500 to 0.980 (steps at least 0.057); exact 0.0010 to 0.8171; first step 0.0019, last 0.3955; measured on 100 clears 10% at 3e+10.
+  - mirage across nine sizes: per-token 0.500 to 0.980 (steps at least 0.057); exact 0.0010 to 0.8171; first step 0.0019, last 0.3955; measured on 100 clears 10% at $3 \times 10^{10}$.
   - Warning: synthetic word lists; fastText and DistilRoBERTa not run.
-- Lab: answer length 1 curves coincide (0.0573, 0.0627); length 20 first step 0.0000, last 0.4899, 3e10 model 0.0108; log axis is smooth.
+- Lab: answer length 1 curves coincide (0.0573, 0.0627); length 20 first step 0.0000, last 0.4899, $3 \times 10^{10}$ model 0.0108; log axis is smooth.
 
 ## Chapter 7: Questions and answers
 
@@ -267,28 +267,28 @@ flowchart LR
 
 | Formula | In words | Example |
 | --- | --- | --- |
-| `u = h E^T`, `y = softmax(u)` | Dot product per row, then probabilities | dog 0.478 |
-| `L = -(1/T) sum log P`, `exp(L)` | Mean surprise, undo log | 1.3863 gives 4.0 |
-| causal pairs `n(n + 1)/2` | Lower triangle | n = 4: 10; n = 6: 21 (bidirectional 36) |
-| `C = 6ND` | 2 forward, 4 backward FLOPs per parameter per token | `6 x 70e9 x 1.4e12 = 5.88e23` |
-| `12 x layers x d^2` | Non-embedding parameters | 173,946,175,488 |
-| `N = sqrt(C/(6r))`, `D = rN` | Split at fixed tokens per parameter | 3.2B, 63B |
-| `L(N) = (N_c/N)^0.076` | 10x N, loss x 0.839 | 2.830 to 1.674 |
-| warm-up `peak x (step+1)/warmup` | Straight ramp | step 49: 1.5e-4 |
-| cosine `peak x 0.5 x (1 + cos(pi x progress))` | Slide to zero | step 550: 1.5e-4 |
-| exact match `p^k` | All k tokens right | 0.98^10 = 0.817 |
+| $u = h E^T$, $y = \mathrm{softmax}(u)$ | Dot product per row, then probabilities | dog 0.478 |
+| $L = -\frac{1}{T} \sum \log P$, $\exp(L)$ | Mean surprise, undo log | 1.3863 gives 4.0 |
+| causal pairs $n(n + 1)/2$ | Lower triangle | $n = 4$: 10; $n = 6$: 21 (bidirectional 36) |
+| $C = 6ND$ | 2 forward, 4 backward FLOPs per parameter per token | $6 \times 70 \times 10^{9} \times 1.4 \times 10^{12} = 5.88 \times 10^{23}$ |
+| $12 \times \text{layers} \times d^2$ | Non-embedding parameters | 173,946,175,488 |
+| $N = \sqrt{C/(6r)}$, $D = rN$ | Split at fixed tokens per parameter | 3.2B, 63B |
+| $L(N) = (N_c/N)^{0.076}$ | $10 \times N$, loss $\times 0.839$ | 2.830 to 1.674 |
+| warm-up $\text{peak} \times (\text{step} + 1) / \text{warmup}$ | Straight ramp | step 49: $1.5 \times 10^{-4}$ |
+| cosine $\text{peak} \times 0.5 \times (1 + \cos(\pi \times \text{progress}))$ | Slide to zero | step 550: $1.5 \times 10^{-4}$ |
+| exact match $p^k$ | All $k$ tokens right | $0.98^{10} = 0.817$ |
 | serving `2N` FLOPs per token | Forward pass only | break-even about 24T tokens |
 
 | Quantity | Value |
 | --- | --- |
-| Llama 3 8B table | 128,256 x 4,096 = 525,336,576 (untied 1,050,673,152) |
+| Llama 3 8B table | $128{,}256 \times 4{,}096 = 525{,}336{,}576$ (untied 1,050,673,152) |
 | Context of BERT / GPT-2 | 512 / 1,024 |
 | Llama 3 405B | 15.6T at 8K; about 800B to 128K; anneal last 40M tokens |
 | Qwen3 | 36T; 30T+ / about 5T / hundreds of billions; 4K to 32K; 119 languages |
 | Gemma 2 | 13T, 8T, 2T |
-| Llama 3.1 405B | 3.79e25 FLOPs, 30.8M H100-hours |
-| DeepSeek-V3 | 3.29e24 FLOPs, 2.8M H800-hours, 57 days |
-| Ratio | 11.5x (and 18.1x if all 671B active) |
+| Llama 3.1 405B | $3.79 \times 10^{25}$ FLOPs, 30.8M H100-hours |
+| DeepSeek-V3 | $3.29 \times 10^{24}$ FLOPs, 2.8M H800-hours, 57 days |
+| Ratio | $11.5 \times$ (and $18.1 \times$ if all 671B active) |
 | BloombergGPT | 50B, 363B + 345B, 1.05 : 1 |
 | FinLLaMA | 52B + 18B, 2.89 : 1, 25.7% general |
 
@@ -423,7 +423,7 @@ flowchart LR
 - Forgetting the answer uses context → budget prompt plus output.
 - "Open" means open-source → open-weight publishes no data details.
 - Unique tokens as dataset size → count every occurrence.
-- Very low training loss as success → compare with `ln V`; 0.146 in training, 4.409 in generation without a mask.
+- Very low training loss as success → compare with $\ln V$; 0.146 in training, 4.409 in generation without a mask.
 - Perplexity from base-2 loss → use `2 ** L`.
 - Mask triangle wrong, or zero for hidden scores → minus infinity or `is_causal=True`; print row 0.
 - One document per row → pack with end-of-document tokens (56.9% against 0.0%).
@@ -449,9 +449,9 @@ flowchart LR
 ## Likely questions
 
 <details>
-<summary><strong>Q1.</strong> Shapes of the unembedding matrix and logits for `d = 4096` and 128,256 tokens?</summary>
+<summary><strong>Q1.</strong> Shapes of the unembedding matrix and logits for $d = 4096$ and 128,256 tokens?</summary>
 
-Matrix `4096 x 128,256`, logits `1 x 128,256`.
+Matrix $4096 \times 128{,}256$, logits $1 \times 128{,}256$.
 
 </details>
 
@@ -479,7 +479,7 @@ True tokens at every position, so all positions train in one parallel pass; the 
 <details>
 <summary><strong>Q5.</strong> True-token probabilities 0.8 and 0.2: L and perplexity?</summary>
 
-0.2231 and 1.6094, L = 0.9163, perplexity 2.5.
+0.2231 and 1.6094, $L = 0.9163$, perplexity 2.5.
 
 </details>
 
@@ -505,9 +505,9 @@ Benchmark text in training inflates scores; 8-gram or 13-gram overlap against th
 </details>
 
 <details>
-<summary><strong>Q9.</strong> A model has 32 layers and `d = 4,096`: non-embedding parameters?</summary>
+<summary><strong>Q9.</strong> A model has 32 layers and $d = 4{,}096$: non-embedding parameters?</summary>
 
-`12 x 32 x 4,096^2` = 6,442,450,944, about 6.4B.
+$12 \times 32 \times 4{,}096^2 = 6{,}442{,}450{,}944$, about 6.4B.
 
 </details>
 
@@ -528,14 +528,14 @@ Training is paid once, serving costs `2N` per token; fewer parameters repay extr
 <details>
 <summary><strong>Q12.</strong> CPT starts at the end-of-pre-training learning rate: what happens?</summary>
 
-Almost nothing is learned (9.14e-10); re-warm, re-decay, add replay.
+Almost nothing is learned ($9.14 \times 10^{-10}$); re-warm, re-decay, add replay.
 
 </details>
 
 <details>
 <summary><strong>Q13.</strong> FinLLaMA replay share?</summary>
 
-18 / 70 = 25.7%, ratio 2.89 : 1.
+$18 / 70 = 25.7$%, ratio $2.89 : 1$.
 
 </details>
 

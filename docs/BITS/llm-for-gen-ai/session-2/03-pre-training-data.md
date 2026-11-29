@@ -67,13 +67,17 @@ Two small calculations carry the chapter: the padding that packing removes, and 
 
 **Packing by hand.** The context window holds 1,000 tokens. You have three documents of 100, 250 and 750 tokens.
 
-1. One document per window: three windows, 3,000 slots. Padding is `900 + 750 + 250 = 1,900` slots, so 63% of the compute is spent on nothing.
-2. Packed: write `doc1 <eos> doc2 <eos> doc3 <eos>`, which is `101 + 251 + 751 = 1,103` tokens. Cut it into windows of 1,000: two windows, 2,000 slots, `2,000 - 1,103 = 897` padding slots.
+1. One document per window: three windows, 3,000 slots. Padding is $900 + 750 + 250 = 1{,}900$ slots, so 63% of the compute is spent on nothing.
+2. Packed: write `doc1 <eos> doc2 <eos> doc3 <eos>`, which is $101 + 251 + 751 = 1{,}103$ tokens. Cut it into windows of 1,000: two windows, 2,000 slots, $2{,}000 - 1{,}103 = 897$ padding slots.
 3. The first window is completely full. Only the tail of the last window is padded.
 
 In words: packing leaves padding only at the very end of the stream, so with many documents the waste shrinks towards zero. The code below prints 0.0% for 2,000 documents.
 
-**Annealing by hand.** Start from a learning rate of 0.3 and lower it in a straight line to zero over four steps: `lr(s) = 0.3 x (1 - s / 4)`.
+**Annealing by hand.** Start from a learning rate of 0.3 and lower it in a straight line to zero over four steps:
+
+$$
+\text{lr}(s) = 0.3 \times \left(1 - \frac{s}{4}\right)
+$$
 
 1. Step 0: 0.3. Step 1: 0.225. Step 2: 0.15. Step 3: 0.075. Step 4: 0.
 2. A weight update is the learning rate times the gradient. If the gradient stays at 2, the updates are 0.6, 0.45, 0.3, 0.15 and 0.
@@ -234,7 +238,7 @@ The first two are the reasons above. The third is covered by the contamination c
 
 ### A reader would ask: should an LLM find the personal information?
 
-Usually not. The best tool is a heuristic, or a classic machine-learning classifier where there is ambiguity (is "9845012345" a phone number or a statistic?). An LLM judge is expensive. Llama used one for data quality because it was pre-training at enormous scale. Before you reach for a model, ask whether you really need one, and weigh the cost, the testing effort and the effort to get its prompt right. In the pipeline, "Alice" becomes "[Somebody]" and "abc@x.com" becomes "[EMAIL]". In "Alice is writing a paper. #$^&", the "#$^&" is removed by the filter.
+Usually not. The best tool is a heuristic, or a classic machine-learning classifier where there is ambiguity (is "9845012345" a phone number or a statistic?). An LLM judge is expensive. Llama used one for data quality because it was pre-training at enormous scale. Before you reach for a model, ask whether you really need one, and weigh the cost, the testing effort and the effort to get its prompt right. In the pipeline, "Alice" becomes "[Somebody]" and "abc@x.com" becomes "[EMAIL]". In "Alice is writing a paper. \#\$^&", the "\#\$^&" is removed by the filter.
 
 ### The cost of packing
 
@@ -390,7 +394,7 @@ benchmark 8-gram overlap with news_c: 0
 benchmark 8-gram overlap with recipe: 0
 ```
 
-**Reading the output.** "exact" is the Jaccard similarity: shared shingles divided by all distinct shingles. `news_a` and `news_b` differ only in their last word, so 16 of their 18 distinct shingles are shared, and `16 / 18 = 0.889`. MinHash estimates 0.930 from 128 numbers per document; the estimate is noisy but clearly above the 0.5 threshold, so the pair is flagged. `news_c` reports the same event in other words and scores 0.030: shingle methods catch copies, not paraphrases. The benchmark question shares five 8-word runs with each of the two copies, which is exactly what a contamination check looks for.
+**Reading the output.** "exact" is the Jaccard similarity: shared shingles divided by all distinct shingles. `news_a` and `news_b` differ only in their last word, so 16 of their 18 distinct shingles are shared, and $16 / 18 = 0.889$. MinHash estimates 0.930 from 128 numbers per document; the estimate is noisy but clearly above the 0.5 threshold, so the pair is flagged. `news_c` reports the same event in other words and scores 0.030: shingle methods catch copies, not paraphrases. The benchmark question shares five 8-word runs with each of the two copies, which is exactly what a contamination check looks for.
 
 **Line by line.**
 
@@ -551,7 +555,7 @@ It sees the same tokens again and again, so it learns that exact text. It is bad
 <details>
 <summary><strong>Q3 (Medium).</strong> The context window is 2,048 tokens. You have four documents of 300, 700, 1,000 and 1,500 tokens. How much padding do you get with one document per row, and with packing (one end-of-document token after each document)?</summary>
 
-One per row: four rows of 2,048 slots, 8,192 in all, holding 3,500 tokens, so 4,692 padding slots. Packed: the stream is `3,500 + 4 = 3,504` tokens, which needs two rows (4,096 slots), so 592 padding slots. The lab reproduces both numbers.
+One per row: four rows of 2,048 slots, 8,192 in all, holding 3,500 tokens, so 4,692 padding slots. Packed: the stream is $3{,}500 + 4 = 3{,}504$ tokens, which needs two rows (4,096 slots), so 592 padding slots. The lab reproduces both numbers.
 
 </details>
 

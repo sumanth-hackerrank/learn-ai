@@ -64,7 +64,7 @@ The Transformer itself (attention, encoder and decoder) comes from your deep-lea
 
 **In simple words.** Scientists write very large numbers with a power of ten, the way a bank statement says "1.2 million" rather than twelve digits. `1e12` means 1 followed by 12 zeros, and `1.4e12` is 1.4 times that. The letters K, M, B and T stand for thousand, million, billion and trillion.
 
-**A tiny example.** A model with 70B parameters has 70 × 10^9 = 7e10 of them. It trains on 1.4T tokens, which is 1.4e12. Divide: 1.4e12 / 7e10 = 20 tokens for every parameter. Multiply by 6 as a rule of thumb for compute: 6 × 7e10 × 1.4e12 = 5.88e23.
+**A tiny example.** A model with 70B parameters has $70 \times 10^9 = 7 \times 10^{10}$ of them. It trains on 1.4T tokens, which is $1.4 \times 10^{12}$. Divide: $(1.4 \times 10^{12}) / (7 \times 10^{10}) = 20$ tokens for every parameter. Multiply by 6 as a rule of thumb for compute: $6 \times 7 \times 10^{10} \times 1.4 \times 10^{12} = 5.88 \times 10^{23}$.
 
 **Why this session needs it.** Parameters, tokens and compute are all quoted this way in [Scaling Laws](/docs/bits/llm-for-gen-ai/session-2/scaling-laws).
 
@@ -73,15 +73,15 @@ The Transformer itself (attention, encoder and decoder) comes from your deep-lea
 <details>
 <summary>How many tokens is 15T, written as a power of ten?</summary>
 
-15 × 10^12, which is 1.5e13.
+$15 \times 10^{12}$, which is $1.5 \times 10^{13}$.
 
 </details>
 
 ### Logarithms and exponentials
 
-**In simple words.** The natural logarithm, written ln, undoes the exponential `exp`. It answers: "e raised to what power gives this number?". For a probability below 1 the log is negative, so we flip the sign and use `-ln p`. This is a "surprise" score. A sure thing (p = 1) scores 0, and a long shot scores a lot.
+**In simple words.** The natural logarithm, written $\ln$, undoes the exponential `exp`. It answers: "e raised to what power gives this number?". For a probability below 1 the log is negative, so we flip the sign and use $-\ln p$. This is a "surprise" score. A sure thing ($p = 1$) scores 0, and a long shot scores a lot.
 
-**A tiny example.** If the model gave the true next token probability 0.5, the loss is -ln 0.5 = 0.6931. At probability 0.25 it is 1.3863, and at 0.9 only 0.1054. Now go back with `exp`: exp(1.3863) = 4. That "4" is called perplexity, the number of equally likely choices the model is torn between.
+**A tiny example.** If the model gave the true next token probability 0.5, the loss is $-\ln 0.5 = 0.6931$. At probability 0.25 it is 1.3863, and at 0.9 only 0.1054. Now go back with `exp`: $\exp(1.3863) = 4$. That "4" is called perplexity, the number of equally likely choices the model is torn between.
 
 **Why this session needs it.** Cross-entropy loss and perplexity are built from these two, in [Pre-training objectives](/docs/bits/llm-for-gen-ai/session-2/pre-training-objectives).
 
@@ -115,7 +115,7 @@ No. Dividing by the total forces the sum to be exactly 1.
 
 **In simple words.** The tokenizer splits text into tokens, each with an ID, as in [Tokenization](/docs/bits/llm-for-gen-ai/session-1/tokenization). The embedding table E has one row per vocabulary token, and an ID picks its row, as in [Embeddings](/docs/bits/llm-for-gen-ai/session-1/embeddings). A table of V rows and d columns is "V by d". Multiplying a 1 by d vector by a d by V table gives 1 by V: one score per token.
 
-**A tiny example.** With 6 tokens and d = 3, E is 6 by 3, which is 18 numbers. A hidden state `h` of shape 1 by 3 times E turned on its side (3 by 6) gives 1 by 6, six scores. Reusing E this way instead of a second table is called weight tying, and it saves those 18 numbers.
+**A tiny example.** With 6 tokens and $d = 3$, $E$ is $6 \times 3$, which is 18 numbers. A hidden state $h$ of shape $1 \times 3$ times $E$ turned on its side ($3 \times 6$) gives $1 \times 6$, six scores. Reusing $E$ this way instead of a second table is called weight tying, and it saves those 18 numbers.
 
 **Why this session needs it.** The unembedding step reuses E, in [the LM head chapter](/docs/bits/llm-for-gen-ai/session-2/lm-head-and-context-length).
 
@@ -132,7 +132,7 @@ No. Dividing by the total forces the sum to be exactly 1.
 
 **In simple words.** Training adjusts a model's numbers (weights) to make the loss smaller. The gradient says which way is uphill for each weight. You step the opposite way, downhill, by a small amount. The step size is the learning rate. It is like walking down a foggy hill: feel the slope, take a step, repeat.
 
-**A tiny example.** Let the loss be `(w - 5)^2` and start at `w = 2`. The slope is 2 × (2 - 5) = -6, so the loss falls if `w` rises. With a learning rate of 0.1, the new `w` is 2 - 0.1 × (-6) = 2.6. The next slope is -4.8, so `w` becomes 3.08. The steps shrink as you near the bottom at 5.
+**A tiny example.** Let the loss be $(w - 5)^2$ and start at $w = 2$. The slope is $2 \times (2 - 5) = -6$, so the loss falls if $w$ rises. With a learning rate of 0.1, the new $w$ is $2 - 0.1 \times (-6) = 2.6$. The next slope is $-4.8$, so $w$ becomes 3.08. The steps shrink as you near the bottom at 5.
 
 **Why this session needs it.** Pre-training and continued pre-training use a learning-rate schedule (small, rising, then falling), in [Domain adaptation and continued pre-training](/docs/bits/llm-for-gen-ai/session-2/domain-adaptation).
 
@@ -149,7 +149,7 @@ The steps overshoot the bottom and the loss can bounce or grow instead of fallin
 
 **In simple words.** To compare two documents, treat each as a set of its words or phrases. Overlap is the number of shared items divided by the number of different items in both together. It runs from 0 (nothing shared) to 1 (identical). Think of two guest lists: the overlap is how many names appear on both, out of everyone invited to either.
 
-**A tiny example.** Set A holds the items a, b, c and d, and set B holds c, d and e. They share 2 items (c, d). Together they hold 5 different items (a, b, c, d, e). The overlap is 2 / 5 = 0.4.
+**A tiny example.** Set A holds the items a, b, c and d, and set B holds c, d and e. They share 2 items (c, d). Together they hold 5 different items (a, b, c, d, e). The overlap is $2 / 5 = 0.4$.
 
 **Why this session needs it.** Removing near-duplicate web pages compares such sets, in [Pre-training data pipeline and data annealing](/docs/bits/llm-for-gen-ai/session-2/pre-training-data).
 
@@ -166,16 +166,16 @@ The steps overshoot the bottom and the loss can bounce or grow instead of fallin
 
 **In simple words.** A power law says that when one thing grows by a fixed factor, another changes by a fixed factor too. On a chart where both axes count in multiples of 10 (a log-log chart), that relationship is a straight line. This is why researchers can fit a line to small experiments and extend it to a big one.
 
-**A tiny example.** Let `y = x^(-0.5)`. At x = 1, y = 1. At x = 100, y = 0.1. At x = 10,000, y = 0.01. Every 100 times more x cuts y by 10 times, so equal steps on the log axis give equal drops. In the chapter, loss falls by about 16% for each 10 times more parameters, because 10^(-0.076) is 0.839.
+**A tiny example.** Let $y = x^{-0.5}$. At $x = 1$, $y = 1$. At $x = 100$, $y = 0.1$. At $x = 10{,}000$, $y = 0.01$. Every 100 times more $x$ cuts $y$ by 10 times, so equal steps on the log axis give equal drops. In the chapter, loss falls by about 16% for each 10 times more parameters, because $10^{-0.076}$ is 0.839.
 
 **Why this session needs it.** Kaplan's and Chinchilla's scaling laws are power laws, in [Scaling Laws](/docs/bits/llm-for-gen-ai/session-2/scaling-laws).
 
 **Check yourself.**
 
 <details>
-<summary>In `y = x^(-0.5)`, what is y at x = 4?</summary>
+<summary>In $y = x^{-0.5}$, what is $y$ at $x = 4$?</summary>
 
-The power -0.5 means one over the square root: 1 / 2 = 0.5.
+The power $-0.5$ means one over the square root: $1 / 2 = 0.5$.
 
 </details>
 
@@ -183,7 +183,7 @@ The power -0.5 means one over the square root: 1 / 2 = 0.5.
 
 **In simple words.** A parameter is one learned number. A FLOP is one floating-point operation, such as one multiply or one add. A GPU is a chip that does many of these at once, and GPU-hours is the number of chips times the hours they ran, like worker-hours on a building site. Costs are quoted in these units.
 
-**A tiny example.** Multiplying a 3 by 3 table by a vector of 3 takes 9 multiply-adds. Each multiply-add is 2 FLOPs, so that is 18 FLOPs. A run on 2,048 GPUs for 57 days is 2,048 × 57 × 24 = 2,801,664 GPU-hours, about 2.8 million.
+**A tiny example.** Multiplying a $3 \times 3$ table by a vector of 3 takes 9 multiply-adds. Each multiply-add is 2 FLOPs, so that is 18 FLOPs. A run on 2,048 GPUs for 57 days is $2{,}048 \times 57 \times 24 = 2{,}801{,}664$ GPU-hours, about 2.8 million.
 
 **Why this session needs it.** Compute-optimal training and the Llama 3 and Qwen3 costs are expressed this way, in [Pre-training recipes, costs and what comes out](/docs/bits/llm-for-gen-ai/session-2/pre-training-recipes).
 
@@ -192,7 +192,7 @@ The power -0.5 means one over the square root: 1 / 2 = 0.5.
 <details>
 <summary>100 GPUs run for 10 days. How many GPU-hours is that?</summary>
 
-100 × 10 × 24 = 24,000.
+$100 \times 10 \times 24 = 24{,}000$.
 
 </details>
 
@@ -224,7 +224,7 @@ The power -0.5 means one over the square root: 1 / 2 = 0.5.
 <details>
 <summary><strong>Q2.</strong> The true token has probability 0.5. What is the loss?</summary>
 
--ln 0.5 = 0.6931.
+$-\ln 0.5 = 0.6931$.
 
 </details>
 

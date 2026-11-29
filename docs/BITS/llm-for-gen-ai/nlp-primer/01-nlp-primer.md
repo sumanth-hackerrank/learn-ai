@@ -66,16 +66,18 @@ Finally, a language model is a machine that has read the pile and can guess the 
 
 Here are two calculations you will meet again and again: picking an embedding with a one-hot vector, and comparing two embeddings with cosine similarity.
 
-1. Take the vocabulary `[brown, dog, fox, jumps]`. "fox" has ID 2 (counting from 0), so its one-hot vector is `[0, 0, 1, 0]`.
-2. Take an embedding matrix E with one row per token and d = 3 columns. Row 2 (fox) is `[1.28, −0.20, −0.16]`.
-3. Multiply the one-hot vector by E. Every row is multiplied by 0 except row 2, which is multiplied by 1. The result is `[1.28, −0.20, −0.16]`, exactly row 2. In words: one-hot times E is a row lookup.
-4. Now compare two hand-made vectors on three dimensions (royal, person, fruit): king = `[0.9, 0.8, 0.1]` and queen = `[0.85, 0.75, 0.2]`.
-5. Dot product: 0.9 × 0.85 + 0.8 × 0.75 + 0.1 × 0.2 = 0.765 + 0.600 + 0.020 = 1.385.
-6. Lengths: |king| = √(0.81 + 0.64 + 0.01) = √1.46 = 1.208. |queen| = √(0.7225 + 0.5625 + 0.04) = √1.325 = 1.151.
-7. Cosine: 1.385 / (1.208 × 1.151) = 1.385 / 1.391 = 0.996. The two vectors point almost the same way.
-8. Repeat for banana = `[0.05, 0.1, 0.95]`: dot = 0.045 + 0.080 + 0.095 = 0.220, |banana| = 0.957, cosine = 0.220 / (1.208 × 0.957) = 0.190. Low.
+1. Take the vocabulary `[brown, dog, fox, jumps]`. "fox" has ID 2 (counting from 0), so its one-hot vector is $[0, 0, 1, 0]$.
+2. Take an embedding matrix $E$ with one row per token and $d = 3$ columns. Row 2 (fox) is $[1.28, -0.20, -0.16]$.
+3. Multiply the one-hot vector by $E$. Every row is multiplied by 0 except row 2, which is multiplied by 1. The result is $[1.28, -0.20, -0.16]$, exactly row 2. In words: one-hot times $E$ is a row lookup.
+4. Now compare two hand-made vectors on three dimensions (royal, person, fruit): king = $[0.9, 0.8, 0.1]$ and queen = $[0.85, 0.75, 0.2]$.
+5. Dot product: $0.9 \times 0.85 + 0.8 \times 0.75 + 0.1 \times 0.2 = 0.765 + 0.600 + 0.020 = 1.385$.
+6. Lengths: $\lVert \text{king} \rVert = \sqrt{0.81 + 0.64 + 0.01} = \sqrt{1.46} = 1.208$. $\lVert \text{queen} \rVert = \sqrt{0.7225 + 0.5625 + 0.04} = \sqrt{1.325} = 1.151$.
+7. Cosine: $1.385 / (1.208 \times 1.151) = 1.385 / 1.391 = 0.996$. The two vectors point almost the same way.
+8. Repeat for banana = $[0.05, 0.1, 0.95]$: dot $= 0.045 + 0.080 + 0.095 = 0.220$, $\lVert \text{banana} \rVert = 0.957$, cosine $= 0.220 / (1.208 \times 0.957) = 0.190$. Low.
 
-$$\cos\theta = \frac{a \cdot b}{\lVert a \rVert\,\lVert b \rVert}$$
+$$
+\cos\theta = \frac{a \cdot b}{\lVert a \rVert\,\lVert b \rVert}
+$$
 
 In words: multiply matching entries and add them up, then divide by the two lengths, so only the direction counts and not the size.
 
@@ -107,7 +109,7 @@ Before a model can learn from text, the text must be collected and cut into unit
 
 **Tokenization.** Tokenization is the process of splitting text into tokens and mapping each to an integer ID. Modern LLMs use byte-level BPE (byte-pair encoding), which learns frequent pieces from the corpus.
 
-- Example: "hug" starts as its three bytes `[104, 117, 103]`, and learned merges turn it into one token, `[257]`.
+- Example: "hug" starts as its three bytes $[104, 117, 103]$, and learned merges turn it into one token, $[257]$.
 - Why it matters for LLMs: the same sentence can cost very different numbers of tokens on different models, especially for Hindi or code.
 
 :::note
@@ -120,7 +122,7 @@ Every model has a fixed list of tokens it can read and produce.
 
 **Vocabulary (|V|).** The vocabulary is the complete, fixed set of tokens a model knows, each with an integer ID. It is decided when the tokenizer is trained and cannot change afterwards without retraining. |V| is the vocabulary size.
 
-- Example (as listed in the course material): Llama 3 has |V| = 128,256, Qwen3 about 151,669 and Gemma 3 262,144.
+- Example (as listed in the course material): Llama 3 has $\lvert V \rvert = 128\,256$, Qwen3 about 151,669 and Gemma 3 262,144.
 - Why it matters for LLMs: |V| sets the size of the embedding table and of the output layer. A larger |V| means fewer tokens per sentence but more parameters.
 
 **OOV (out-of-vocabulary).** An OOV word is one the model's vocabulary does not contain. Older word-level models replaced such words with a single `[UNK]` (unknown) token and lost their meaning entirely.
@@ -136,17 +138,17 @@ Neural networks need numbers. There are two ways to turn a token ID into a vecto
 
 **One-hot vector.** A one-hot vector has length |V| and is all zeros except a single 1 at the token's ID. It identifies a token but says nothing about meaning: every pair of words is equally different.
 
-- Example: with the vocabulary `[brown, dog, fox, jumps]`, "fox" is `[0, 0, 1, 0]`.
-- Why it matters for LLMs: it is too large (|V| = 128K) and meaningless on its own. It is only a conceptual step: one-hot × E selects a row of the embedding matrix.
+- Example: with the vocabulary `[brown, dog, fox, jumps]`, "fox" is $[0, 0, 1, 0]$.
+- Why it matters for LLMs: it is too large ($\lvert V \rvert = 128\text{K}$) and meaningless on its own. It is only a conceptual step: one-hot $\times E$ selects a row of the embedding matrix.
 
 "Equally different" is exact, not a figure of speech. Any two different one-hot vectors have a dot product of 0, so their cosine similarity is 0. The code prints this.
 
 **Embedding.** An embedding is a short, dense vector of learned numbers (length d) that represents a token. The values start random and are trained so that tokens used in similar ways end up with similar vectors.
 
-- Example: "fox" is `[1.28, −0.20, −0.16, …]`. Llama 3 8B uses d = 4096, so the table E is |V| × d ≈ 525M parameters.
+- Example: "fox" is $[1.28, -0.20, -0.16, \dots]$. Llama 3 8B uses $d = 4096$, so the table $E$ is $\lvert V \rvert \times d \approx 525\text{M}$ parameters.
 - Why it matters for LLMs: embeddings are the model's input. Everything the Transformer does starts from these vectors.
 
-The exact figure is 128,256 × 4,096 = 525,336,576 parameters, printed by the first code block.
+The exact figure is $128\,256 \times 4096 = 525\,336\,576$ parameters, printed by the first code block.
 
 ### Static versus contextual embeddings
 
@@ -168,12 +170,12 @@ The second code block makes this concrete. The input vectors for "bank" in the t
 
 Once text is a vector, closeness in meaning becomes a geometry question.
 
-**Cosine similarity.** Cosine similarity measures the angle between two vectors, ignoring their length: cos θ = (a · b) / (|a| |b|). It ranges from −1 (opposite) through 0 (unrelated) to 1 (same direction).
+**Cosine similarity.** Cosine similarity measures the angle between two vectors, ignoring their length: $\cos\theta = (a \cdot b) / (\lVert a \rVert \lVert b \rVert)$. It ranges from $-1$ (opposite) through $0$ (unrelated) to $1$ (same direction).
 
 - Example: sim(king, queen) is high; sim(king, banana) is low.
 - Why it matters for LLMs: it is the standard score for comparing embeddings in search and retrieval.
 
-With the hand-made vectors of the worked example, king and queen score 0.996 and king and banana 0.19. Scaling a vector does not change the score: king against 3 × king is 1.0, and king against −king is −1.0.
+With the hand-made vectors of the worked example, king and queen score $0.996$ and king and banana $0.19$. Scaling a vector does not change the score: king against $3 \times$ king is $1.0$, and king against $-$king is $-1.0$.
 
 **Semantic similarity.** Semantic similarity is how close two pieces of text are in meaning, even with no shared words. It is computed by embedding both texts and taking their cosine similarity.
 
@@ -350,7 +352,7 @@ shared words: ['i', 'my'] word overlap (Jaccard): 0.222
 **Line by line.**
 
 - `np.eye(len(vocab), dtype=int)` builds every one-hot vector at once: row k of the identity matrix is the one-hot vector for ID k.
-- `fox @ E` is the conceptual one-hot × E. Real models skip it and index the row directly, because multiplying by 128,256 zeros is wasted work.
+- `fox @ E` is the conceptual one-hot $\times E$. Real models skip it and index the row directly, because multiplying by $128\,256$ zeros is wasted work.
 - `len(a & b) / len(a | b)` is the Jaccard overlap: shared words divided by all distinct words. It is a keyword measure, which is why it scores the password pair low.
 
 Next, we check the static-versus-contextual claim with a real PyTorch embedding table and one attention layer. The weights are random (untrained) but seeded.
@@ -474,13 +476,13 @@ Move the angle between two vectors and watch the cosine follow it, because cosin
 **What each control does.**
 
 - **representation** switches between the dense vectors of the worked example (royal, person, fruit) and one-hot vectors over the vocabulary [king, queen, banana].
-- **compare king with** picks vector b: queen, banana, 3 x king or -king, or "custom angle".
+- **compare king with** picks vector $b$: queen, banana, $3 \times$ king or $-$king, or "custom angle".
 - **angle between a and b** sets the angle directly, from 0 to 180 degrees in steps of 0.5; moving it switches to "custom angle".
 
 **Try it yourself.**
 
-1. Leave the defaults (dense, queen). The cosine is 0.996 = 1.385 / (1.208 x 1.151), the number the first code block printed, and the angle is only 5.3 degrees. Pick banana: the cosine drops to 0.190 and the angle opens to 79.0 degrees, because banana's weight sits on the fruit dimension that king barely uses.
-2. Pick 3 x king. Vector b becomes [2.7, 2.4, 0.3] and its length 3.625, three times king's 1.208, yet the cosine is 1.000 at 0 degrees. Pick -king and it is -1.000 at 180 degrees. Length is divided out; only the direction is left.
+1. Leave the defaults (dense, queen). The cosine is $0.996 = 1.385 / (1.208 \times 1.151)$, the number the first code block printed, and the angle is only $5.3$ degrees. Pick banana: the cosine drops to 0.190 and the angle opens to 79.0 degrees, because banana's weight sits on the fruit dimension that king barely uses.
+2. Pick $3 \times$ king. Vector $b$ becomes $[2.7, 2.4, 0.3]$ and its length $3.625$, three times king's $1.208$, yet the cosine is $1.000$ at $0$ degrees. Pick $-$king and it is $-1.000$ at $180$ degrees. Length is divided out; only the direction is left.
 3. Switch the representation to one-hot. Queen and banana now both score 0.000 at 90 degrees, so one-hot vectors cannot say that queen is closer to king than banana is. Then drag the angle to 60 degrees: the cosine reads 0.500, the answer to practice question 3, whose two vectors are 60 degrees apart.
 
 ## Common mistakes
@@ -488,7 +490,7 @@ Move the angle between two vectors and watch the cosine follow it, because cosin
 - **Counting words instead of tokens.** Words feel like the natural unit, and English text has roughly one token per word. Prices, context limits and speed are all in tokens, and Hindi or code can need several times more tokens than words. Count tokens with the model's own tokenizer.
 - **Thinking the input embedding already knows the context.** Hidden states inside an LLM are contextual, so it is tempting to believe every vector is. The input table is static: "bank" gets the same row in every sentence, as the second code block shows. Context arrives only through attention layers.
 - **Treating cosine similarity as a probability.** It runs from −1 to 1 and looks like a confidence. It is only an angle. A score of 0.8 means nothing on its own; compare it with the scores of other candidates on the same embedding model.
-- **Assuming a bigger vocabulary is free.** Fewer tokens per sentence sounds like pure gain. Every extra token adds a row to the embedding table and a column to the output layer: at d = 4096, 1,000 extra tokens cost 4,096,000 parameters in each.
+- **Assuming a bigger vocabulary is free.** Fewer tokens per sentence sounds like pure gain. Every extra token adds a row to the embedding table and a column to the output layer: at $d = 4096$, $1000$ extra tokens cost $4\,096\,000$ parameters in each.
 - **Believing encoder-only models are obsolete.** Chat LLMs are decoder-only, so BERT-style models feel old. They remain the cheap, strong choice for classification and for the embedding models behind RAG search.
 
 ## Practice questions
@@ -496,7 +498,7 @@ Move the angle between two vectors and watch the cosine follow it, because cosin
 <details>
 <summary><strong>Q1 (Easy).</strong> With the vocabulary [brown, dog, fox, jumps], what is the one-hot vector for "jumps", and which row of E does it select?</summary>
 
-"jumps" has ID 3, so its one-hot vector is `[0, 0, 0, 1]`. Multiplying it by E keeps only row 3, `[−0.40, 0.97, −1.15]` in the example table. In words: the position of the single 1 is the row you read.
+"jumps" has ID 3, so its one-hot vector is $[0, 0, 0, 1]$. Multiplying it by $E$ keeps only row 3, $[-0.40, 0.97, -1.15]$ in the example table. In words: the position of the single 1 is the row you read.
 
 </details>
 
@@ -508,9 +510,9 @@ The word-level model produces `[UNK]` and loses the word. The subword model spli
 </details>
 
 <details>
-<summary><strong>Q3 (Medium).</strong> Compute the cosine similarity of a = [1, 0, 1] and b = [1, 1, 0] by hand.</summary>
+<summary><strong>Q3 (Medium).</strong> Compute the cosine similarity of $a = [1, 0, 1]$ and $b = [1, 1, 0]$ by hand.</summary>
 
-Dot product: 1 × 1 + 0 × 1 + 1 × 0 = 1. Lengths: √2 each. Cosine = 1 / (√2 × √2) = 1 / 2 = 0.5. The vectors share one of their two directions, so they are halfway between unrelated (0) and identical (1).
+Dot product: $1 \times 1 + 0 \times 1 + 1 \times 0 = 1$. Lengths: $\sqrt{2}$ each. Cosine $= 1 / (\sqrt{2} \times \sqrt{2}) = 1 / 2 = 0.5$. The vectors share one of their two directions, so they are halfway between unrelated (0) and identical (1).
 
 </details>
 
@@ -522,9 +524,9 @@ This is text classification, an NLU task. An encoder-only model such as BERT wit
 </details>
 
 <details>
-<summary><strong>Q5 (Stretch).</strong> Llama 3 8B has d = 4096 and |V| = 128,256. If the vocabulary were doubled, how many parameters would the input embedding table gain, and what would you hope to get back?</summary>
+<summary><strong>Q5 (Stretch).</strong> Llama 3 8B has $d = 4096$ and $\lvert V \rvert = 128\,256$. If the vocabulary were doubled, how many parameters would the input embedding table gain, and what would you hope to get back?</summary>
 
-The table is |V| × d. Doubling |V| adds 128,256 × 4,096 = 525,336,576 parameters to it (and as many again to an untied output layer). In return you hope for fewer tokens per sentence, which means shorter sequences, cheaper inference per sentence and better coverage of other languages. Whether the trade pays off has to be measured.
+The table is $\lvert V \rvert \times d$. Doubling $\lvert V \rvert$ adds $128\,256 \times 4096 = 525\,336\,576$ parameters to it (and as many again to an untied output layer). In return you hope for fewer tokens per sentence, which means shorter sequences, cheaper inference per sentence and better coverage of other languages. Whether the trade pays off has to be measured.
 
 </details>
 

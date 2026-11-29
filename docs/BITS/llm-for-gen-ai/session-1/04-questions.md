@@ -72,7 +72,7 @@ The embedding table does exist as a matrix with one row per vocabulary entry. It
 
 **Are the token embeddings already created, so that we only retrieve them by ID?**
 
-Treat it in two moments. During training, the table is created and learned. During inference, whatever sentence you give as a prompt gets tokenized, you take the token IDs, and from those IDs you fetch the token embeddings for your sentence. Use the words token embeddings, not word embeddings. Say each token has 10 dimensions, such as whether it is an animal, a noun or a verb. With 50 tokens in the vocabulary the table is 50 by 10. That matrix already exists, and you retrieve the rows using the token IDs. The positional embedding is then added, and the result is given as input to the transformer for processing. Only the tokens in your input get processed by the transformer.
+Treat it in two moments. During training, the table is created and learned. During inference, whatever sentence you give as a prompt gets tokenized, you take the token IDs, and from those IDs you fetch the token embeddings for your sentence. Use the words token embeddings, not word embeddings. Say each token has 10 dimensions, such as whether it is an animal, a noun or a verb. With 50 tokens in the vocabulary the table is $50 \times 10$. That matrix already exists, and you retrieve the rows using the token IDs. The positional embedding is then added, and the result is given as input to the transformer for processing. Only the tokens in your input get processed by the transformer.
 
 :::note Correction
 The dimensions are not named ahead of time as animal, noun or verb. Those are only an intuition for what a dimension might capture. The values in each row are learned numbers without labels.

@@ -27,6 +27,22 @@ import Infographic from '@site/src/components/Infographic';
 - **The shape**: 16 sessions, 4 modules, 2 assignments, quizzes, a closed-book mid-term and an end-semester exam.
 - **Everyday picture**: a very good reasoning model is like a brilliant person locked in a room with no phone and no notebook. This course gives it hands (tools) and a memory.
 
+## How these notes map to class meetings
+
+The sessions on this site follow the class meetings in order, one recording each. The lecture decks use their own numbering, so the table gives both.
+
+| Site session | Class meeting | What it covers | Lecture deck |
+| --- | --- | --- | --- |
+| [Session 1](/docs/bits/conversational-ai/session-1/what-is-conversational-ai) | 24 Oct 2026 | Conversational AI, building blocks, agent life cycle, protocols, tokens | Lecture 1 |
+| [Session 2](/docs/bits/conversational-ai/session-2/tokenization-and-context-windows) | 31 Oct 2026 | Tokenisation, embeddings, transformers, generation, prompt structure | Lecture 2 (first half) |
+| [Session 3](/docs/bits/conversational-ai/session-3/reasoning-prompts) | 14 Nov 2026 | Reasoning prompts, structured outputs, design patterns, memory demo, start of Lecture 3 | Lecture 2 (second half) and the start of Lecture 3 |
+| [Session 4](/docs/bits/conversational-ai/session-4/architecture-and-conversation-state) | 21 Nov 2026 | Conversation state, the turn loop, context, memory, orchestration, model choice, mixture of experts | Lecture 3 |
+| [Session 5](/docs/bits/conversational-ai/session-5/efficient-models) | 28 Nov 2026 | Efficient models and tiering, quantisation, KV cache, token economics, function calling, ReAct agents; memory and context engineering from slides not yet presented | Lecture 3 (end) and Lecture 4; slides for the memory chapters |
+
+Session 5 has seven chapters: [Efficient models and model tiering](/docs/bits/conversational-ai/session-5/efficient-models), [Quantisation, KV cache and paged attention](/docs/bits/conversational-ai/session-5/quantization-and-kv-cache), [Token economics and self-hosting](/docs/bits/conversational-ai/session-5/token-economics), [Function calling and JSON schema](/docs/bits/conversational-ai/session-5/function-calling), [ReAct and production agents](/docs/bits/conversational-ai/session-5/react-agents), [Memory types and stores](/docs/bits/conversational-ai/session-5/memory-types) and [Context engineering and privacy](/docs/bits/conversational-ai/session-5/context-engineering), with a [revision sheet](/docs/bits/conversational-ai/session-5/cheatsheet). The recording covers the first five; the last two follow slides that have not yet been presented in class. Their pages for later classes are added when those recordings are available.
+
+The session 5 pages carry interactive labs: model tiering, quantisation, KV cache, tool call, ReAct loop and memory recall.
+
 ## Words you will meet
 
 | Term | Plain meaning | Tiny example |
