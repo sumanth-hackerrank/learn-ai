@@ -16,6 +16,7 @@ Both agents read the same files: `.claude/AGENTS.md` and `.claude/guides` are li
 | A board (infographic) | `boards.md` |
 | A lab (interactive visualisation) | `labs.md` |
 | Reviewing a chapter someone else wrote, or fixing one that narrates | `fidelity-review.md`, `notes-voice.md` |
+| Notes for a BITS class meeting (recording, deck, lab package), by any model | `bits-notes-playbook.md` (start with Part A, the prompt to paste) |
 | Prompts to hand Codex for any of these | `prompts.md` |
 
 Templates: `templates/chapter.md`, `templates/project.md`, `templates/source-report.md`.
