@@ -1,0 +1,1497 @@
+/**
+ * Global design system for "Learn AI, ML".
+ *
+ * Structure:
+ *   1. Design tokens (palette, type scale, radii, shadows)
+ *   2. Infima variable mapping (light + dark)
+ *   3. Base + typography
+ *   4. Chrome: navbar, sidebar, TOC, footer, search
+ *   5. Content: code, tables, admonitions, math, mermaid, media
+ *   6. Utilities + motion preferences
+ */
+
+/* ------------------------------------------------------------------ *
+ * 1. Design tokens
+ *
+ * Tuned for long reading sessions rather than maximum contrast:
+ *   - light mode is warm paper (#faf9f7), never #fff, so it does not glare
+ *   - dark mode is soft charcoal (#16181d), never #000, with text held around
+ *     11:1 instead of 21:1 to avoid halation on thin type
+ *   - accents are desaturated; saturated hues are reserved for small marks
+ * ------------------------------------------------------------------ */
+
+:root {
+  /* Brand — muted ink indigo, calm enough to sit under body text */
+  --brand-50: #f2f3fb;
+  --brand-100: #e5e7f7;
+  --brand-200: #c9cdee;
+  --brand-300: #a7ade1;
+  --brand-400: #838bd2;
+  --brand-500: #656ec4;
+  --brand-600: #4f57ad;
+  --brand-700: #424a92;
+  --brand-800: #363c76;
+  --brand-900: #2c315f;
+
+  /* Accent — muted teal for confirmations and secondary marks */
+  --accent-300: #7fc9bf;
+  --accent-400: #4fb3a6;
+  --accent-500: #2f9b8d;
+  --accent-600: #257f74;
+
+  /* Warm neutrals (light) */
+  --paper-0: #faf9f7;
+  --paper-1: #f4f2ee;
+  --paper-2: #ebe8e2;
+  --paper-3: #e0dcd4;
+
+  /* Cool neutrals (dark) */
+  --coal-0: #16181d;
+  --coal-1: #1b1e24;
+  --coal-2: #22262e;
+  --coal-3: #2b3038;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Elevation — low and soft; hard shadows read as glare on paper */
+  --shadow-xs: 0 1px 2px rgba(41, 37, 32, 0.05);
+  --shadow-sm: 0 1px 3px rgba(41, 37, 32, 0.07), 0 1px 2px rgba(41, 37, 32, 0.04);
+  --shadow-md: 0 4px 14px rgba(41, 37, 32, 0.08), 0 2px 4px rgba(41, 37, 32, 0.04);
+  --shadow-lg: 0 14px 34px rgba(41, 37, 32, 0.1), 0 4px 10px rgba(41, 37, 32, 0.05);
+  --shadow-glow: 0 0 0 1px rgba(101, 110, 196, 0.14), 0 12px 40px rgba(79, 87, 173, 0.14);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+
+  /* Semantic surfaces (light) */
+  --surface-0: var(--paper-0);
+  --surface-1: var(--paper-1);
+  --surface-2: var(--paper-2);
+  --surface-raised: #ffffff;
+  --border-subtle: #e7e3dc;
+  --border-strong: #d6d1c8;
+  --text-strong: #23262b;
+  --text-muted: #5b6270;
+  --text-faint: #6c7381;
+  --brand-tint: rgba(79, 87, 173, 0.08);
+
+  /* Reading comfort (overridable per reader via the doc toolbar) */
+  --reading-size: 1.0625rem;
+  --reading-measure: 74ch;
+}
+
+/* ------------------------------------------------------------------ *
+ * 2. Infima mapping
+ * ------------------------------------------------------------------ */
+
+:root {
+  --ifm-color-primary: var(--brand-600);
+  --ifm-color-primary-dark: var(--brand-700);
+  --ifm-color-primary-darker: #3e458a;
+  --ifm-color-primary-darkest: var(--brand-800);
+  --ifm-color-primary-light: var(--brand-500);
+  --ifm-color-primary-lighter: var(--brand-400);
+  --ifm-color-primary-lightest: var(--brand-300);
+
+  --ifm-font-family-base: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ifm-heading-font-family: "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  --ifm-font-family-monospace: "JetBrains Mono", "SFMono-Regular", Menlo,
+    Consolas, "Liberation Mono", monospace;
+
+  --ifm-font-size-base: 16px;
+  --ifm-line-height-base: 1.75;
+  --ifm-heading-font-weight: 680;
+  --ifm-h1-font-size: 2.35rem;
+  --ifm-h2-font-size: 1.65rem;
+  --ifm-h3-font-size: 1.25rem;
+  --ifm-h4-font-size: 1.05rem;
+  --ifm-heading-margin-top: 2.5rem;
+  --ifm-heading-margin-bottom: 0.85rem;
+  --ifm-paragraph-margin-bottom: 1.25rem;
+
+  --ifm-background-color: var(--surface-0);
+  --ifm-background-surface-color: var(--surface-raised);
+  --ifm-color-content: #33383f;
+  --ifm-color-content-secondary: var(--text-muted);
+  --ifm-heading-color: var(--text-strong);
+
+  --ifm-link-color: var(--brand-700);
+  --ifm-link-hover-color: var(--brand-800);
+  --ifm-link-decoration: none;
+
+  --ifm-global-radius: var(--radius-md);
+  --ifm-global-shadow-lw: var(--shadow-xs);
+  --ifm-global-shadow-md: var(--shadow-md);
+  --ifm-global-shadow-tl: var(--shadow-lg);
+
+  --ifm-navbar-height: 4rem;
+  --ifm-navbar-background-color: rgba(250, 249, 247, 0.82);
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-padding-horizontal: 1.25rem;
+  --ifm-navbar-item-padding-horizontal: 0.8rem;
+  --ifm-navbar-link-color: var(--text-muted);
+  --ifm-navbar-link-hover-color: var(--brand-700);
+
+  --ifm-toc-border-color: var(--border-subtle);
+  --ifm-toc-link-color: var(--text-muted);
+  --ifm-toc-padding-vertical: 0.4rem;
+
+  --ifm-menu-color: var(--text-muted);
+  --ifm-menu-color-active: var(--brand-700);
+  --ifm-menu-color-background-active: var(--brand-tint);
+  --ifm-menu-color-background-hover: rgba(79, 87, 173, 0.06);
+  --ifm-menu-link-padding-vertical: 0.42rem;
+  --ifm-menu-link-padding-horizontal: 0.7rem;
+
+  --ifm-code-font-size: 88%;
+  --ifm-code-background: rgba(79, 87, 173, 0.09);
+  --ifm-code-color: #444c93;
+  --ifm-code-padding-vertical: 0.15rem;
+  --ifm-code-padding-horizontal: 0.34rem;
+  --ifm-pre-background: #f7f5f1;
+  --ifm-pre-border-radius: var(--radius-lg);
+
+  --ifm-table-border-color: var(--border-subtle);
+  --ifm-table-head-background: var(--surface-1);
+  --ifm-table-stripe-background: rgba(120, 113, 100, 0.05);
+  --ifm-table-cell-padding: 0.72rem 0.95rem;
+
+  --ifm-blockquote-color: var(--text-muted);
+  --ifm-blockquote-border-color: var(--brand-300);
+  --ifm-hr-border-color: var(--border-subtle);
+  --ifm-breadcrumb-color-active: var(--brand-700);
+  --ifm-breadcrumb-item-background-active: var(--brand-tint);
+  --ifm-footer-background-color: #2a2d34;
+
+  --docusaurus-highlighted-code-line-bg: rgba(79, 87, 173, 0.1);
+  --doc-sidebar-width: 20rem !important;
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: var(--brand-300);
+  --ifm-color-primary-dark: var(--brand-400);
+  --ifm-color-primary-darker: var(--brand-500);
+  --ifm-color-primary-darkest: var(--brand-600);
+  --ifm-color-primary-light: #b7bce8;
+  --ifm-color-primary-lighter: #c9cdee;
+  --ifm-color-primary-lightest: var(--brand-100);
+
+  --surface-0: var(--coal-0);
+  --surface-1: var(--coal-1);
+  --surface-2: var(--coal-2);
+  --surface-raised: #1a1d23;
+  --border-subtle: #282d35;
+  --border-strong: #363c46;
+  --text-strong: #dfe3e9;
+  --text-muted: #a2aab6;
+  --text-faint: #848c99;
+  --brand-tint: rgba(167, 173, 225, 0.12);
+
+  --ifm-background-color: var(--surface-0);
+  --ifm-background-surface-color: var(--surface-1);
+  /* ~11:1 on the charcoal background: readable without glowing. */
+  --ifm-color-content: #c6ccd5;
+  --ifm-color-content-secondary: var(--text-muted);
+  --ifm-heading-color: var(--text-strong);
+
+  --ifm-link-color: var(--brand-300);
+  --ifm-link-hover-color: var(--brand-200);
+
+  --ifm-navbar-background-color: rgba(22, 24, 29, 0.8);
+  --ifm-navbar-link-color: var(--text-muted);
+  --ifm-navbar-link-hover-color: var(--brand-200);
+
+  --ifm-code-background: rgba(167, 173, 225, 0.14);
+  --ifm-code-color: #c9cdee;
+  --ifm-pre-background: #14161b;
+
+  /* Interactive text must flip with the surface, not stay light-mode indigo. */
+  --ifm-menu-color-active: var(--brand-200);
+  --ifm-breadcrumb-color-active: var(--brand-200);
+  --ifm-breadcrumb-item-background-active: rgba(167, 173, 225, 0.16);
+
+  --ifm-table-head-background: var(--surface-2);
+  --ifm-table-stripe-background: rgba(255, 255, 255, 0.025);
+  --ifm-blockquote-border-color: var(--brand-500);
+  --ifm-footer-background-color: #121418;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 0 1px rgba(167, 173, 225, 0.18), 0 12px 44px rgba(0, 0, 0, 0.45);
+
+  --docusaurus-highlighted-code-line-bg: rgba(167, 173, 225, 0.12);
+}
+
+/* ------------------------------------------------------------------ *
+ * 3. Base + typography
+ * ------------------------------------------------------------------ */
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  background-color: var(--ifm-background-color);
+}
+
+::selection {
+  background: rgba(101, 110, 196, 0.2);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+.markdown h1:first-child {
+  --ifm-h1-font-size: 2.45rem;
+  margin-bottom: 1.25rem;
+}
+
+/* Section rhythm: a hairline above h2 makes long notes scannable. */
+.markdown > h2 {
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.markdown > h2:first-child,
+.markdown > h1 + h2 {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.markdown > h2,
+.markdown > h3,
+.markdown > h4 {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
+.markdown p,
+.markdown li {
+  text-wrap: pretty;
+}
+
+.markdown a:not(.card):not(.button) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ifm-link-color) 35%, transparent);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.markdown a:not(.card):not(.button):hover {
+  text-decoration-color: currentColor;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.35rem;
+}
+
+.markdown li + li {
+  margin-top: 0.3rem;
+}
+
+.markdown li::marker {
+  color: var(--brand-400);
+}
+
+.markdown strong {
+  color: var(--text-strong);
+  font-weight: 650;
+}
+
+/* Anchor links reveal on heading hover instead of always shouting. */
+.hash-link {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+:hover > .hash-link,
+.hash-link:focus-visible {
+  opacity: 1;
+}
+
+blockquote {
+  border-left-width: 3px;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--surface-1);
+  padding: 0.9rem 1.15rem;
+  margin-inline: 0;
+}
+
+blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--border-strong) 20%,
+    var(--border-strong) 80%,
+    transparent
+  );
+  margin: 2.5rem 0;
+}
+
+kbd {
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font-size: 0.78em;
+  padding: 0.12em 0.42em;
+}
+
+/* ------------------------------------------------------------------ *
+ * 4. Chrome
+ * ------------------------------------------------------------------ */
+
+.navbar {
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.navbar__title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-size: 1.02rem;
+}
+
+.navbar__logo {
+  height: 1.7rem;
+  margin-right: 0.6rem;
+}
+
+.navbar__link {
+  font-size: 0.92rem;
+  font-weight: 550;
+  border-radius: var(--radius-pill);
+  padding-block: 0.32rem;
+  transition: background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.navbar__link:hover {
+  background: var(--brand-tint);
+}
+
+.navbar__link--active {
+  color: var(--ifm-navbar-link-hover-color);
+  background: var(--brand-tint);
+}
+
+.navbar-sidebar {
+  background: var(--ifm-background-color);
+}
+
+/**
+ * Infima nests the mobile menu (.navbar-sidebar) *inside* .navbar, and it is
+ * position: fixed. A backdrop-filter on an ancestor makes that ancestor the
+ * containing block for fixed descendants, so the blur above pinned the mobile
+ * menu to the 57px navbar box: it opened as a thin strip with no links, and
+ * the colour-mode toggle — which Infima hides from the mobile navbar because
+ * it belongs in that menu — became unreachable.
+ *
+ * Below the mobile breakpoint the navbar therefore drops the blur and takes a
+ * solid background instead; the same goes for the hide-on-scroll transform,
+ * which would establish a containing block for exactly the same reason.
+ */
+@media (max-width: 996px) {
+  .navbar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface-0);
+  }
+
+  .navbar.navbar-sidebar--show {
+    transform: none;
+  }
+
+  /* Full-height menu, and its own scroll rather than the page's. */
+  .navbar-sidebar {
+    height: 100%;
+    max-height: 100dvh;
+  }
+}
+
+/* Nothing horizontally overflows the page, on any breakpoint. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Search box (local search plugin) */
+.navbar__search-input,
+.DocSearch-Button {
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.88rem;
+  height: 2.3rem;
+  transition: border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out);
+}
+
+.navbar__search-input:focus {
+  border-color: var(--brand-400);
+  box-shadow: 0 0 0 3px var(--brand-tint);
+  outline: none;
+}
+
+/* The pill background above replaces Infima's icon, which is a fixed-black
+   background image anyway; this one follows the theme. On phones the input
+   collapses to a bare pill, so the icon is its only label. */
+.navbar__search {
+  position: relative;
+}
+
+.navbar__search::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0.75rem;
+  width: 1rem;
+  height: 1rem;
+  margin: auto 0;
+  background-color: var(--text-muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  pointer-events: none;
+}
+
+.navbar__search:focus-within::before {
+  background-color: var(--ifm-color-primary);
+}
+
+/* Sidebar. Docusaurus already makes the inner viewport sticky; overriding the
+   container's height makes its box spill into the footer, so only paint here. */
+.theme-doc-sidebar-container {
+  border-right: 1px solid var(--border-subtle) !important;
+  background: var(--surface-1);
+}
+
+/* The footer sits below the content, clear of the sidebar column. */
+html.plugin-docs .footer {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.menu {
+  font-size: 0.875rem;
+  padding: 0.75rem 0.6rem !important;
+  font-weight: 500;
+}
+
+.menu__list-item-collapsible,
+.menu__link {
+  border-radius: var(--radius-md);
+  transition: background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.menu__link {
+  line-height: 1.45;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  font-weight: 650;
+  position: relative;
+}
+
+.menu__link--active:not(.menu__link--sublist)::before {
+  content: "";
+  position: absolute;
+  left: -0.6rem;
+  top: 50%;
+  translate: 0 -50%;
+  width: 3px;
+  height: 1.1rem;
+  border-radius: var(--radius-pill);
+  background: var(--ifm-color-primary);
+}
+
+/* Nested levels get a guide rail so deep trees stay readable. */
+.menu__list .menu__list {
+  margin-left: 0.55rem;
+  padding-left: 0.45rem;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.menu__list-item-collapsible > .menu__link--sublist {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.menu__caret:before,
+.menu__link--sublist-caret:after {
+  opacity: 0.6;
+}
+
+.theme-doc-sidebar-menu > .theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link {
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+.theme-doc-sidebar-menu > .sidebar-stage + .sidebar-stage {
+  margin-top: 0.3rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.theme-doc-sidebar-menu > .sidebar-stage > .menu__list-item-collapsible > .menu__link {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.theme-doc-sidebar-menu > .sidebar-stage > .menu__list-item-collapsible > .menu__link[aria-expanded="true"] {
+  color: var(--ifm-color-primary);
+}
+
+.theme-doc-sidebar-menu > .sidebar-stage--optional > .menu__list-item-collapsible > .menu__link {
+  color: var(--text-faint);
+}
+
+.theme-doc-sidebar-menu > .sidebar-stage > .menu__list {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Table of contents */
+.table-of-contents {
+  font-size: 0.82rem;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.table-of-contents__link {
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.table-of-contents__link--active {
+  font-weight: 620;
+}
+
+.table-of-contents__left-border {
+  border-left-color: var(--border-subtle);
+}
+
+/* Breadcrumbs */
+.breadcrumbs__item--active .breadcrumbs__link {
+  font-weight: 600;
+}
+
+.breadcrumbs__link {
+  border-radius: var(--radius-pill);
+  font-size: 0.82rem;
+}
+
+/* Prev / next pagination as cards */
+.pagination-nav__link {
+  border-radius: var(--radius-lg);
+  border-color: var(--border-subtle);
+  background: var(--surface-raised);
+  transition: transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--brand-300);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.pagination-nav__sublabel {
+  color: var(--text-faint);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.pagination-nav__label {
+  font-weight: 620;
+}
+
+/* Generated category index cards */
+article .card,
+.card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+article .card:hover,
+a.card:hover {
+  transform: translateY(-3px);
+  border-color: var(--brand-300);
+  box-shadow: var(--shadow-md);
+}
+
+/* Footer */
+.footer--dark {
+  --ifm-footer-background-color: #2a2d34;
+}
+
+[data-theme="dark"] .footer--dark {
+  --ifm-footer-background-color: #121418;
+}
+
+.footer {
+  --ifm-footer-link-color: #aab6cc;
+  --ifm-footer-title-color: #ffffff;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-block: 3rem;
+}
+
+.footer__title {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.85;
+}
+
+.footer__link-item {
+  font-size: 0.9rem;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.footer__copyright {
+  font-size: 0.82rem;
+  color: #7f8ba1;
+}
+
+/* Announcement bar — outrank the theme's own module class. */
+html body div[class*="announcementBar_"] {
+  background: linear-gradient(90deg, var(--brand-700), var(--brand-600) 48%, var(--accent-600));
+  color: #fff;
+  font-weight: 500;
+  font-size: 0.87rem;
+  border-bottom: 0;
+  --site-announcement-bar-stripe-color1: transparent;
+  --site-announcement-bar-stripe-color2: transparent;
+}
+
+html body div[class*="announcementBar_"] a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+html body div[class*="announcementBar_"] kbd {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+html body div[class*="announcementBarClose_"] {
+  color: #fff;
+  opacity: 0.85;
+}
+
+/* Place back-to-top beside the AI launcher, below the chat panel. */
+body .theme-back-to-top-button {
+  left: auto;
+  right: calc(9rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: calc(var(--ifm-z-index-fixed) + 6);
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 600px) {
+  body .theme-back-to-top-button {
+    right: calc(8.75rem + env(safe-area-inset-right, 0px));
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ------------------------------------------------------------------ *
+ * 5. Content blocks
+ * ------------------------------------------------------------------ */
+
+/* Inline code */
+code {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+
+a code {
+  color: inherit;
+}
+
+/* Code blocks */
+div[class^="codeBlockContainer_"] {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 1.5rem;
+}
+
+div[class^="codeBlockTitle_"] {
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+}
+
+div[class^="codeBlockContent_"] pre {
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+button[class*="copyButton_"] {
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(6px);
+}
+
+/* Wide tables scroll inside the article at every screen size. */
+.markdown table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+  box-shadow: var(--shadow-xs);
+  font-size: 0.92rem;
+}
+
+.markdown table thead {
+  background: var(--ifm-table-head-background);
+}
+
+.markdown table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 650;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.markdown table td {
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.markdown table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.markdown table tbody tr:hover {
+  background: var(--brand-tint);
+}
+
+.markdown h2#summary-table + table {
+  display: table;
+  table-layout: fixed;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.markdown h2#summary-table + table th:first-child,
+.markdown h2#summary-table + table td:first-child {
+  width: 28%;
+}
+
+/* Admonitions */
+.theme-admonition {
+  border-radius: var(--radius-lg);
+  border-width: 1px;
+  border-left-width: 3px;
+  box-shadow: var(--shadow-xs);
+}
+
+.theme-admonition div[class*="admonitionHeading_"] {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Details / collapsibles */
+details {
+  border-radius: var(--radius-lg) !important;
+  border-color: var(--border-subtle) !important;
+  background: var(--surface-1) !important;
+}
+
+/* Media */
+.markdown img {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background: #fdfdfc;
+  max-width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+
+/* Most figures are white-background plots; full white glares against charcoal.
+   Dim them at rest and restore on hover/zoom for inspection. */
+[data-theme="dark"] .markdown img {
+  filter: brightness(0.86) contrast(1.03);
+  transition: filter var(--dur-base) var(--ease-out);
+}
+
+[data-theme="dark"] .markdown img:hover {
+  filter: none;
+}
+
+/* Math: keep long display equations scrollable rather than clipped */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+}
+
+.katex {
+  font-size: 1.04em;
+}
+
+/* Mermaid diagrams sit in a framed, centered card */
+.docusaurus-mermaid-container {
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+}
+
+/* Embedded notebooks/iframes */
+.markdown iframe {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  max-width: 100%;
+}
+
+/* ------------------------------------------------------------------ *
+ * 6. Utilities + motion
+ * ------------------------------------------------------------------ */
+
+.theme-doc-markdown {
+  max-width: 100%;
+}
+
+/* Slightly wider reading column on large screens */
+@media (min-width: 1440px) {
+  .container {
+    max-width: 1400px;
+  }
+}
+
+@media (max-width: 996px) {
+  :root {
+    --ifm-h1-font-size: 2rem;
+    --ifm-h2-font-size: 1.5rem;
+    --ifm-navbar-height: 3.6rem;
+  }
+
+  .markdown table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 7. Reading comfort
+ *
+ * Measure and type size are reader-controlled from the doc toolbar and
+ * persisted per browser; these are the surfaces those choices drive.
+ * ------------------------------------------------------------------ */
+
+/* The capped measure is centred in its column, so the leftover space is split
+   evenly instead of piling up on the right of the text. */
+.theme-doc-markdown.markdown {
+  font-size: var(--reading-size);
+  max-width: var(--reading-measure);
+  margin-inline: auto;
+}
+
+/* Matching breathing room either side of the article on wide screens. */
+@media (min-width: 997px) {
+  .docItemCol_node_modules-\@docusaurus-theme-classic-lib-theme-DocItem-Layout-styles-module,
+  main > .row > div[class*="docItemCol"] {
+    padding-inline: 2rem;
+  }
+}
+
+html[data-reading-size="cozy"] {
+  --reading-size: 1rem;
+}
+
+html[data-reading-size="large"] {
+  --reading-size: 1.1875rem;
+  --ifm-line-height-base: 1.8;
+}
+
+html[data-reading-width="wide"] {
+  --reading-measure: none;
+}
+
+/* The doc column keeps its own rhythm even when the measure is capped. */
+.theme-doc-markdown.markdown > * {
+  max-width: 100%;
+}
+
+/* ------------------------------------------------------------------ *
+ * 8. Image lightbox
+ * ------------------------------------------------------------------ */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--ifm-z-index-fixed) + 30);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: rgba(12, 13, 16, 0.86);
+  backdrop-filter: blur(3px);
+  cursor: zoom-out;
+  animation: lightbox-in 160ms var(--ease-out);
+}
+
+.lightbox img {
+  max-width: min(96vw, 1400px);
+  max-height: 92vh;
+  border-radius: var(--radius-md);
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  filter: none !important;
+}
+
+.lightbox__hint {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  translate: -50% 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 8b. Visual polish: hierarchy, callouts, tables, lead text
+ *
+ * Goal: a reader's eye should land on the title, then the one-line
+ * summary, then each section start, without any element shouting.
+ * ------------------------------------------------------------------ */
+
+:root {
+  --tone-tip: #2f9b8d;
+  --tone-note: #656ec4;
+  --tone-info: #3f8fc4;
+  --tone-warning: #c98a1f;
+  --tone-danger: #cc5a5a;
+  --title-grad: linear-gradient(100deg, var(--text-strong) 30%, var(--brand-600) 100%);
+}
+
+[data-theme="dark"] {
+  --tone-tip: #5cc4b5;
+  --tone-note: #a7ade1;
+  --tone-info: #7bb8e6;
+  --tone-warning: #e3b45c;
+  --tone-danger: #e58a8a;
+  --title-grad: linear-gradient(100deg, #eef0f4 30%, var(--brand-300) 100%);
+}
+
+/* Page title: heavier, tighter, with a soft brand fade. */
+.markdown > header > h1 {
+  font-weight: 780;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  background: var(--title-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-bottom: 0.15em;
+}
+
+/* Source line becomes a quiet chip instead of a heavy quote block. */
+.markdown > header + blockquote {
+  display: inline-block;
+  max-width: 100%;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  background: var(--brand-tint);
+  border: 1px solid color-mix(in srgb, var(--brand-500) 22%, transparent);
+  border-left-width: 1px;
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.markdown > header + blockquote p {
+  margin: 0;
+}
+
+/* Lead sentence ("In one line.") reads as a standfirst. */
+.markdown > header + p,
+.markdown > header + blockquote + p {
+  font-size: 1.16em;
+  line-height: 1.65;
+  color: var(--text-strong);
+  padding-left: 1rem;
+  border-left: 3px solid var(--brand-400);
+  margin-bottom: 1.75rem;
+}
+
+/* Section starts get a short brand mark on the divider hairline. */
+.markdown > h2 {
+  position: relative;
+  margin-top: 3rem;
+  font-weight: 720;
+}
+
+.markdown > h2::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 3rem;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--brand-500), var(--accent-400));
+}
+
+.markdown > h2:first-child::before,
+.markdown > header + h2::before {
+  display: none;
+}
+
+.markdown > h3 {
+  color: var(--brand-700);
+  font-weight: 680;
+}
+
+[data-theme="dark"] .markdown > h3 {
+  color: var(--brand-200);
+}
+
+.markdown ol > li::marker {
+  color: var(--brand-500);
+  font-weight: 700;
+}
+
+/* Quotes inside the text: tinted panel with a brand rail. */
+.markdown blockquote {
+  background: linear-gradient(90deg, var(--brand-tint), transparent 85%);
+  border-left: 3px solid var(--brand-400);
+  color: var(--ifm-color-content);
+}
+
+/* Callouts: muted, tinted by type, readable text on every tone. */
+.theme-admonition {
+  --tone: var(--tone-note);
+  --ifm-alert-background-color: color-mix(in srgb, var(--tone) 9%, var(--surface-raised));
+  --ifm-alert-border-color: color-mix(in srgb, var(--tone) 38%, transparent);
+  --ifm-alert-foreground-color: var(--ifm-color-content);
+  border-left-color: var(--tone);
+  padding: 1rem 1.2rem;
+}
+
+.theme-admonition-tip { --tone: var(--tone-tip); }
+.theme-admonition-note { --tone: var(--tone-note); }
+.theme-admonition-info { --tone: var(--tone-info); }
+.theme-admonition-warning,
+.theme-admonition-caution { --tone: var(--tone-warning); }
+.theme-admonition-danger { --tone: var(--tone-danger); }
+
+.theme-admonition div[class*="admonitionHeading_"] {
+  color: var(--tone);
+  font-weight: 700;
+}
+
+.theme-admonition div[class*="admonitionHeading_"] svg {
+  fill: var(--tone);
+}
+
+.theme-admonition div[class*="admonitionContent_"] > :last-child {
+  margin-bottom: 0;
+}
+
+/* Tables: first column anchors the row, header band spans the full width. */
+.markdown table td:first-child {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.markdown table th {
+  background: var(--ifm-table-head-background);
+  white-space: nowrap;
+}
+
+.markdown table td {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 997px) {
+  .markdown table {
+    display: table;
+    overflow: hidden;
+  }
+
+  .markdown table th,
+  .markdown table td {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Practice questions and other collapsibles. */
+details {
+  transition: border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+details:hover {
+  border-color: var(--brand-300) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+details[open] {
+  border-color: var(--brand-300) !important;
+  background: var(--surface-raised) !important;
+}
+
+details > summary {
+  font-weight: 560;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+details > summary strong {
+  color: var(--ifm-color-primary);
+}
+
+/* Images and diagrams sit on a soft card so they read as figures. */
+.markdown img {
+  box-shadow: var(--shadow-sm);
+}
+
+.docusaurus-mermaid-container {
+  box-shadow: var(--shadow-xs);
+}
+
+@media (max-width: 600px) {
+  .markdown > header + blockquote {
+    border-radius: var(--radius-lg);
+  }
+
+  .markdown > header + p,
+  .markdown > header + blockquote + p {
+    font-size: 1.06em;
+  }
+}
+
+@media print {
+  .markdown > header > h1 {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 8c. Site themes
+ *
+ * Each theme only declares seed colours (--t-*). One shared rule maps the
+ * seeds onto every design token above, so a theme cannot forget a surface.
+ * Light themes pair with data-theme="light", dark ones with "dark"; the
+ * picker keeps the two in step.
+ * ------------------------------------------------------------------ */
+
+html[data-site-theme="sepia"] {
+  --t-bg: #f6efe0; --t-bg1: #efe6d0; --t-bg2: #e6dbc0; --t-raised: #fbf6ea;
+  --t-border: #e2d6bb; --t-border2: #d2c4a3;
+  --t-text: #3b2f20; --t-body: #4a3d2c; --t-muted: #6f5f47; --t-faint: #7c6c52;
+  --t-b100: #f3e3cf; --t-b200: #e8cba9; --t-b300: #dcae80; --t-b400: #cc8c58;
+  --t-b500: #b8693a; --t-b600: #9c5128; --t-b700: #7f401f;
+  --t-primary: #9c5128; --t-link: #8a4520;
+  --t-pre: #f1e8d2; --t-footer: #3a2f22; --t-accent: #6a8f5a;
+}
+
+html[data-site-theme="forest"] {
+  --t-bg: #f2f6f0; --t-bg1: #e8efe4; --t-bg2: #dce6d7; --t-raised: #fbfdfa;
+  --t-border: #d7e2d1; --t-border2: #c3d2bb;
+  --t-text: #1f2d24; --t-body: #2e3d33; --t-muted: #52655a; --t-faint: #62756a;
+  --t-b100: #e0efe0; --t-b200: #bfdcc3; --t-b300: #93c39b; --t-b400: #62a672;
+  --t-b500: #3f8a55; --t-b600: #2f7345; --t-b700: #265c39;
+  --t-primary: #2f7345; --t-link: #25643a;
+  --t-pre: #edf3ea; --t-footer: #1f2d24; --t-accent: #c9923f;
+}
+
+html[data-site-theme="nord"] {
+  --t-bg: #2e3440; --t-bg1: #323947; --t-bg2: #3b4252; --t-raised: #343b49;
+  --t-border: #434c5e; --t-border2: #4c566a;
+  --t-text: #eceff4; --t-body: #d8dee9; --t-muted: #a9b4c6; --t-faint: #8f9bb0;
+  --t-b100: #cfe5ec; --t-b200: #a9d3de; --t-b300: #88c0d0; --t-b400: #81a1c1;
+  --t-b500: #5e81ac; --t-b600: #5e81ac; --t-b700: #4c6a92;
+  --t-primary: #88c0d0; --t-link: #88c0d0;
+  --t-pre: #272c36; --t-footer: #242933; --t-accent: #a3be8c;
+}
+
+html[data-site-theme="dusk"] {
+  --t-bg: #1f1b2e; --t-bg1: #251f37; --t-bg2: #2e2745; --t-raised: #272139;
+  --t-border: #352d4d; --t-border2: #463c63;
+  --t-text: #f0eafc; --t-body: #d3cbe6; --t-muted: #aaa0c6; --t-faint: #9086ad;
+  --t-b100: #f0e4fb; --t-b200: #e0c9f6; --t-b300: #cba6f0; --t-b400: #b886e6;
+  --t-b500: #9f66d8; --t-b600: #8650c0; --t-b700: #6d3fa3;
+  --t-primary: #cba6f0; --t-link: #d6b8f4;
+  --t-pre: #17132a; --t-footer: #151124; --t-accent: #f0a6c4;
+}
+
+html[data-site-theme="midnight"] {
+  --t-bg: #0a0f1c; --t-bg1: #0e1526; --t-bg2: #141d33; --t-raised: #0f1729;
+  --t-border: #1b2640; --t-border2: #27365a;
+  --t-text: #e6edf9; --t-body: #bfcbe3; --t-muted: #93a3c4; --t-faint: #7a8bad;
+  --t-b100: #d9ecff; --t-b200: #b3d8ff; --t-b300: #7cbcff; --t-b400: #4a9bf5;
+  --t-b500: #2d7ee0; --t-b600: #2266bd; --t-b700: #1b5199;
+  --t-primary: #7cbcff; --t-link: #8ec8ff;
+  --t-pre: #070b15; --t-footer: #060a14; --t-accent: #3ddbc0;
+}
+
+html[data-site-theme] {
+  --brand-50: var(--t-b100);
+  --brand-100: var(--t-b100);
+  --brand-200: var(--t-b200);
+  --brand-300: var(--t-b300);
+  --brand-400: var(--t-b400);
+  --brand-500: var(--t-b500);
+  --brand-600: var(--t-b600);
+  --brand-700: var(--t-b700);
+  --brand-800: var(--t-b700);
+  --brand-900: var(--t-b700);
+  --accent-300: color-mix(in srgb, var(--t-accent) 70%, white);
+  --accent-400: var(--t-accent);
+  --accent-500: var(--t-accent);
+  --accent-600: color-mix(in srgb, var(--t-accent) 80%, black);
+
+  --surface-0: var(--t-bg);
+  --surface-1: var(--t-bg1);
+  --surface-2: var(--t-bg2);
+  --surface-raised: var(--t-raised);
+  --border-subtle: var(--t-border);
+  --border-strong: var(--t-border2);
+  --text-strong: var(--t-text);
+  --text-muted: var(--t-muted);
+  --text-faint: var(--t-faint);
+  --brand-tint: color-mix(in srgb, var(--t-b500) 13%, transparent);
+
+  --ifm-color-primary: var(--t-primary);
+  --ifm-color-primary-dark: color-mix(in srgb, var(--t-primary) 90%, black);
+  --ifm-color-primary-darker: color-mix(in srgb, var(--t-primary) 82%, black);
+  --ifm-color-primary-darkest: color-mix(in srgb, var(--t-primary) 68%, black);
+  --ifm-color-primary-light: color-mix(in srgb, var(--t-primary) 88%, white);
+  --ifm-color-primary-lighter: color-mix(in srgb, var(--t-primary) 76%, white);
+  --ifm-color-primary-lightest: color-mix(in srgb, var(--t-primary) 55%, white);
+
+  --ifm-background-color: var(--t-bg);
+  --ifm-background-surface-color: var(--t-raised);
+  --ifm-color-content: var(--t-body);
+  --ifm-color-content-secondary: var(--t-muted);
+  --ifm-heading-color: var(--t-text);
+  --ifm-link-color: var(--t-link);
+  --ifm-link-hover-color: color-mix(in srgb, var(--t-link) 82%, var(--t-text));
+
+  --ifm-navbar-background-color: color-mix(in srgb, var(--t-bg) 82%, transparent);
+  --ifm-navbar-link-color: var(--t-muted);
+  --ifm-navbar-link-hover-color: var(--t-link);
+
+  --ifm-toc-border-color: var(--t-border);
+  --ifm-menu-color: var(--t-muted);
+  --ifm-menu-color-active: var(--t-link);
+  --ifm-menu-color-background-active: var(--brand-tint);
+  --ifm-menu-color-background-hover: color-mix(in srgb, var(--t-b500) 8%, transparent);
+
+  --ifm-code-background: color-mix(in srgb, var(--t-b500) 15%, transparent);
+  --ifm-code-color: var(--t-link);
+  --ifm-pre-background: var(--t-pre);
+
+  --ifm-table-border-color: var(--t-border);
+  --ifm-table-head-background: var(--t-bg2);
+  --ifm-table-stripe-background: color-mix(in srgb, var(--t-text) 3.5%, transparent);
+  --ifm-blockquote-border-color: var(--t-b400);
+  --ifm-hr-border-color: var(--t-border);
+  --ifm-breadcrumb-color-active: var(--t-link);
+  --ifm-breadcrumb-item-background-active: var(--brand-tint);
+  --ifm-footer-background-color: var(--t-footer);
+  --docusaurus-highlighted-code-line-bg: color-mix(in srgb, var(--t-b500) 16%, transparent);
+
+  --title-grad: linear-gradient(100deg, var(--t-text) 30%, var(--t-primary) 100%);
+  --tone-note: var(--t-primary);
+}
+
+html[data-site-theme] .footer--dark {
+  --ifm-footer-background-color: var(--t-footer);
+}
+
+html[data-site-theme] ::selection {
+  background: color-mix(in srgb, var(--t-b500) 30%, transparent);
+}
+
+html[data-site-theme="sepia"] .markdown img,
+html[data-site-theme="forest"] .markdown img {
+  background: var(--t-raised);
+}
+
+@media (min-width: 997px) and (max-width: 1500px) {
+  .navbar {
+    --ifm-navbar-item-padding-horizontal: 0.5rem;
+    --ifm-navbar-padding-horizontal: 0.9rem;
+  }
+
+  .navbar__link {
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+}
+
+/* Hover highlight (reader option): the line lifts slightly, the word pops more. */
+html[data-reading-hover="on"] .markdown .hover-focus-line {
+  background: var(--brand-tint);
+  box-shadow: 0 0 0 0.4rem var(--brand-tint);
+  border-radius: var(--radius-sm);
+  transform: translateX(4px);
+  transition: transform var(--dur-base) var(--ease-out),
+    background var(--dur-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-reading-hover="on"] .markdown .hover-focus-line {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 9. Print
+ * ------------------------------------------------------------------ */
+
+@media print {
+  .navbar,
+  .theme-doc-sidebar-container,
+  .table-of-contents,
+  .theme-doc-toc-mobile,
+  .pagination-nav,
+  .theme-back-to-top-button,
+  .footer,
+  div[class^="announcementBar_"],
+  .theme-doc-breadcrumbs {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .theme-doc-markdown.markdown {
+    max-width: none;
+    font-size: 11pt;
+  }
+
+  .markdown a {
+    text-decoration: underline;
+  }
+
+  div[class^="codeBlockContainer_"],
+  .markdown table,
+  .markdown img {
+    break-inside: avoid;
+  }
+}
